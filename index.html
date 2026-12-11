@@ -1,0 +1,2335 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>sotode.</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <meta name="description" content="Minimalist indie-web personal hub for sotode with interactive waves background, logo, Windows & Pixel 8 Pro fastfetch, Perm weather, and split-window physics." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #fafafa;
+        --panel: rgba(255, 255, 255, 0.92);
+        --border: #d4d4d8;
+        --border-subtle: #e4e4e7;
+        --text: #18181b;
+        --text-strong: #09090b;
+        --text-muted: #52525b;
+        --text-faint: #71717a;
+        --accent: #111111;
+        --accent-contrast: #ffffff;
+        --accent-soft: rgba(17, 17, 17, 0.12);
+        --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      html.dark {
+        --bg: #0b0b0c;
+        --panel: rgba(18, 18, 20, 0.92);
+        --border: #2e2e32;
+        --border-subtle: #1f1f23;
+        --text: #e4e4e7;
+        --text-strong: #ffffff;
+        --text-muted: #a1a1aa;
+        --text-faint: #71717a;
+        --accent: #f4f4f5;
+        --accent-contrast: #09090b;
+        --accent-soft: rgba(244, 244, 245, 0.14);
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        overflow-x: hidden;
+      }
+
+      ::selection {
+        background: var(--accent);
+        color: var(--accent-contrast);
+      }
+
+      button, input {
+        font: inherit;
+        color: inherit;
+      }
+
+      button {
+        background: none;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+      }
+
+      button:focus-visible, input:focus-visible, a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      #waves-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .page-wrap {
+        position: relative;
+        z-index: 1;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 16px;
+      }
+
+      .stage {
+        width: 100%;
+        max-width: 860px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 32px;
+      }
+
+      @media (min-width: 768px) {
+        .stage {
+          flex-direction: row;
+          gap: 40px;
+        }
+      }
+
+      /* Left column: Logo & Handle */
+      .mascot-col {
+        position: relative;
+        z-index: 25;
+        width: 100%;
+        max-width: 230px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        user-select: none;
+        will-change: transform;
+      }
+
+      .whisper-box {
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 8px;
+      }
+
+      .whisper-text {
+        margin: 0;
+        font-size: 11px;
+        color: var(--text-muted);
+        text-align: center;
+        white-space: nowrap;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+      }
+
+      .logo-btn {
+        position: relative;
+        width: 164px;
+        height: 164px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+
+      .logo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        pointer-events: none;
+        will-change: transform, filter;
+        filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28));
+      }
+
+      .logo-fallback {
+        width: 100%;
+        height: 100%;
+        border: 1px dashed var(--border);
+        background: var(--accent-soft);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        text-align: center;
+      }
+
+      .pats-badge {
+        position: absolute;
+        bottom: -4px;
+        right: 8px;
+        font-size: 10px;
+        padding: 2px 6px;
+        background: var(--text-strong);
+        color: var(--bg);
+        pointer-events: none;
+        display: none;
+        will-change: transform;
+      }
+
+      .handle-title {
+        margin: 12px 0 0;
+        font-family: var(--font-display);
+        font-size: 30px;
+        line-height: 1;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--text-strong);
+      }
+
+      .status-text {
+        margin: 6px 0 0;
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      /* Right column: Draggable Terminal Window */
+      .window-box {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 580px;
+        background: var(--panel);
+        backdrop-filter: blur(4px);
+        border: 1px solid var(--border);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+        transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform, opacity;
+      }
+
+      .window-box.dragging {
+        z-index: 20;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+        user-select: none;
+      }
+
+      .window-box.is-split-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .window-dragbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 14px;
+        border-bottom: 1px solid var(--border-subtle);
+        font-size: 10px;
+        color: var(--text-faint);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        transition: color 0.15s ease, background-color 0.15s ease;
+      }
+
+      @media (min-width: 640px) {
+        .window-dragbar {
+          padding: 5px 20px;
+        }
+      }
+
+      .window-dragbar:hover {
+        color: var(--text-muted);
+      }
+
+      .window-box.dragging .window-dragbar,
+      .split-win.dragging .split-win-bar {
+        cursor: grabbing;
+        color: var(--accent);
+      }
+
+      .window-grip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        letter-spacing: 0.03em;
+      }
+
+      .window-drag-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .window-reset-btn {
+        font-size: 10px;
+        color: var(--text-muted);
+        padding: 1px 7px;
+        border: 1px solid var(--border-subtle);
+        transition: color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      }
+
+      .window-reset-btn:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .window-reset-btn[hidden] {
+        display: none;
+      }
+
+      /* Split windows layer & dock */
+      #split-dock {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%) translateY(-16px);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 60;
+        background: var(--panel);
+        backdrop-filter: blur(5px);
+        border: 1px solid var(--border);
+        padding: 6px 12px;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        font-size: 11px;
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.18);
+        transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.38s ease, border-color 0.38s ease;
+      }
+
+      #split-dock.visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        pointer-events: auto;
+      }
+
+      #split-layer {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 30;
+        overflow: hidden;
+      }
+
+      .split-win {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: auto;
+        background: var(--panel);
+        backdrop-filter: blur(4px);
+        border: 1px solid var(--border);
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.16);
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 76px);
+        will-change: transform, opacity;
+        transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.38s ease, border-color 0.38s ease, box-shadow 0.28s ease;
+      }
+
+      .split-win .fetch-scroll {
+        max-height: 225px;
+      }
+
+      .split-win.dragging {
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+        user-select: none;
+      }
+
+      .split-win-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-strong);
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        transition: color 0.15s ease;
+      }
+
+      .split-win-close {
+        font-size: 13px;
+        line-height: 1;
+        padding: 1px 5px;
+        color: var(--text-muted);
+        border: 1px solid transparent;
+        transition: color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .split-win-close:hover {
+        color: var(--accent);
+        border-color: var(--border-subtle);
+      }
+
+      .split-win-body {
+        padding: 16px;
+        overflow-y: auto;
+        flex: 1;
+      }
+
+      .split-win-body::-webkit-scrollbar { width: 5px; height: 5px; }
+      .split-win-body::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); }
+
+      .tabs-nav {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        padding: 0 14px;
+        overflow-x: auto;
+      }
+
+      @media (min-width: 640px) {
+        .tabs-nav {
+          padding: 0 20px;
+        }
+      }
+
+      .tab-btn {
+        position: relative;
+        padding: 12px 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 0.16s ease;
+      }
+
+      .tab-btn:hover {
+        color: var(--text-strong);
+      }
+
+      .tab-btn.active {
+        color: var(--text-strong);
+      }
+
+      .tab-indicator {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 2px;
+        background: var(--accent);
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+
+      .tab-content {
+        padding: 18px 16px;
+        min-height: 350px;
+      }
+
+      @media (min-width: 640px) {
+        .tab-content {
+          padding: 24px;
+        }
+      }
+
+      .tab-pane {
+        animation: pane-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes pane-in {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      /* Footer bar */
+      .window-footer {
+        border-top: 1px solid var(--border);
+        padding: 10px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .footer-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .swatch-group {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .swatch-btn {
+        width: 14px;
+        height: 14px;
+        opacity: 0.78;
+        transition: transform 0.15s ease, opacity 0.15s ease;
+        background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.22) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.22) 75%);
+        background-size: 4px 4px;
+      }
+
+      .swatch-btn:hover {
+        opacity: 1;
+        transform: scale(1.1);
+      }
+
+      .swatch-btn.selected {
+        opacity: 1;
+        transform: scale(1.15);
+        outline: 1px solid var(--text-strong);
+        outline-offset: 2px;
+      }
+
+      .outline-btn {
+        padding: 3px 10px;
+        border: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--text);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .outline-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .accent-btn {
+        padding: 6px 12px;
+        background: var(--accent);
+        color: var(--accent-contrast);
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .accent-btn:hover {
+        opacity: 0.9;
+      }
+
+      .accent-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .bottom-credits {
+        margin-top: 22px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--text-muted);
+        text-align: center;
+        opacity: 1;
+        transition: opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .bottom-credits.faded {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .inspired-link {
+        color: var(--text);
+        text-decoration: none;
+        border-bottom: 1px solid var(--border);
+        transition: color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .inspired-link:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .key-hints {
+        font-size: 11px;
+        color: var(--text-faint);
+        display: none;
+      }
+
+      @media (min-width: 640px) {
+        .key-hints {
+          display: block;
+        }
+      }
+
+      /* Shared internal utilities */
+      .row-between {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .divider-top {
+        padding-top: 12px;
+        margin-top: 14px;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      .divider-bottom {
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .muted { color: var(--text-muted); }
+      .faint { color: var(--text-faint); }
+      .fs-11 { font-size: 11px; }
+      .fs-12 { font-size: 12px; }
+      .fs-13 { font-size: 13px; }
+
+      .cursor-blink {
+        display: inline-block;
+        width: 7px;
+        height: 14px;
+        vertical-align: middle;
+        margin-left: 2px;
+        background: var(--accent);
+        animation: blink 1s step-end infinite;
+      }
+
+      @keyframes blink {
+        50% { opacity: 0; }
+      }
+
+      /* Filter tabs */
+      .seg-btn {
+        padding: 4px 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+        transition: color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .seg-btn:hover { color: var(--text-strong); }
+      .seg-btn.active {
+        background: var(--accent);
+        color: var(--accent-contrast);
+        font-weight: 500;
+      }
+
+      /* Social & Guestbook */
+      .social-row {
+        width: 100%;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: left;
+      }
+
+      .social-row:first-child { padding-top: 0; }
+      .social-row:last-child { border-bottom: none; }
+      .social-row:hover .social-name { color: var(--accent); }
+
+      .guest-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+      }
+
+      .text-input {
+        background: transparent;
+        border: 1px solid var(--border);
+        padding: 6px 10px;
+        font-size: 12px;
+        color: var(--text);
+        min-width: 0;
+      }
+
+      .text-input:focus {
+        border-color: var(--accent);
+        outline: none;
+      }
+
+      .guest-list {
+        max-height: 112px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      /* Fetch */
+      .fetch-scroll {
+        max-height: 310px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .fetch-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+      .fetch-scroll::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); }
+
+      .fetch-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        align-items: flex-start;
+      }
+
+      @media (min-width: 640px) {
+        .fetch-wrap {
+          flex-direction: row;
+          gap: 18px;
+        }
+      }
+
+      .fetch-ascii {
+        margin: 0;
+        font-size: 9.5px;
+        line-height: 1.25;
+        color: var(--accent);
+        user-select: none;
+        flex-shrink: 0;
+      }
+
+      .fetch-specs {
+        flex: 1;
+        min-width: 0;
+        font-size: 11px;
+        line-height: 1.45;
+      }
+
+      .fetch-row {
+        animation: fade-slide 0.14s ease both;
+        word-break: break-word;
+      }
+
+      .fetch-key {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      @keyframes fade-slide {
+        from { opacity: 0; transform: translateX(4px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+
+      /* Weather SVG animations */
+      .weather-temp {
+        font-family: var(--font-display);
+        font-size: 32px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--text-strong);
+      }
+
+      @keyframes spin-slow { to { transform: rotate(360deg); } }
+      @keyframes cloud-drift {
+        0%, 100% { transform: translateX(-2px); }
+        50% { transform: translateX(2px); }
+      }
+      @keyframes drop-fall {
+        0%, 100% { transform: translateY(0); opacity: 0.3; }
+        50% { transform: translateY(6px); opacity: 1; }
+      }
+
+      .svg-spin { transform-origin: 40px 32px; animation: spin-slow 22s linear infinite; }
+      .svg-cloud { animation: cloud-drift 5s ease-in-out infinite; }
+      .svg-drop { animation: drop-fall 1.3s ease-in-out infinite; }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="waves-canvas" aria-hidden="true"></canvas>
+
+    <div class="page-wrap">
+      <main class="stage">
+        <!-- Left column: PNG logo & handle -->
+        <aside id="mascot-col" class="mascot-col">
+          <div class="whisper-box">
+            <p id="whisper-text" class="whisper-text">click logo for headpats</p>
+          </div>
+
+          <button id="logo-btn" class="logo-btn" type="button" aria-label="Interactive logo — click to interact">
+            <img
+              id="logo-img"
+              class="logo-img"
+              src="logo.png"
+              alt="sotode logo"
+              draggable="false"
+            />
+            <div id="logo-fallback" class="logo-fallback">
+              <strong class="fs-11">logo.png</strong>
+              <span class="faint" style="font-size:10px;margin-top:4px;">положи logo.png в папку рядом с index.html</span>
+            </div>
+            <span id="pats-badge" class="pats-badge"></span>
+          </button>
+
+          <h1 class="handle-title">sotode</h1>
+          <p class="status-text">probably online right now</p>
+        </aside>
+
+        <!-- Right column: Draggable terminal window -->
+        <section id="window-box" class="window-box" aria-label="Personal info tabs">
+          <div id="window-dragbar" class="window-dragbar" title="Drag to move window · double-click to reset">
+            <span class="window-grip">⋮⋮ <span>sotode://hub</span></span>
+            <div class="window-drag-actions">
+              <button id="window-reset-btn" class="window-reset-btn" type="button" hidden>↺ center</button>
+              <button id="split-btn" class="window-reset-btn" type="button" title="Разделить вкладки на отдельные окна">⊞ split</button>
+            </div>
+          </div>
+
+          <nav id="tabs-nav" class="tabs-nav" aria-label="Primary tabs">
+            <button class="tab-btn active" type="button" data-tab="about">about</button>
+            <button class="tab-btn" type="button" data-tab="social">social</button>
+            <button class="tab-btn" type="button" data-tab="fetch">fetch</button>
+            <button class="tab-btn" type="button" data-tab="weather">weather</button>
+            <span id="tab-indicator" class="tab-indicator" aria-hidden="true"></span>
+          </nav>
+
+          <div id="tab-content" class="tab-content"></div>
+
+          <footer class="window-footer">
+            <div>updated 11.12.2026 | sotode.space</div>
+            <div class="footer-controls">
+              <div id="swatch-group" class="swatch-group" role="group" aria-label="Accent color"></div>
+              <button id="theme-btn" class="outline-btn" type="button">light</button>
+            </div>
+          </footer>
+        </section>
+      </main>
+
+      <div class="bottom-credits">
+        <div>
+          вдохновлено <a class="inspired-link" href="https://kworkzz.github.io/home" target="_blank" rel="noopener noreferrer">kworkzz.github.io/home</a>
+        </div>
+        <div class="key-hints">
+          keys: 1-4 tabs · t theme · s split windows · drag top bar (inertia)
+        </div>
+      </div>
+    </div>
+
+    <div id="split-dock" role="toolbar" aria-label="Split windows controls">
+      <button id="merge-btn" class="outline-btn" type="button" title="Собрать окна обратно">⊟ merge</button>
+      <button id="arrange-btn" class="outline-btn" type="button" title="Распределить окна заново">↺ arrange</button>
+      <div id="split-swatch-group" class="swatch-group" role="group" aria-label="Accent color"></div>
+      <button id="split-theme-btn" class="outline-btn" type="button">light</button>
+    </div>
+    <div id="split-layer" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        // ==========================================
+        // 1. THEME & ACCENT STATE
+        // ==========================================
+        const ACCENTS = [
+          { id: 'mono', label: 'Monochrome', hex: '#f4f4f5', lightHex: '#111111', soft: 'rgba(244, 244, 245, 0.14)', lightSoft: 'rgba(17, 17, 17, 0.12)', isMono: true },
+          { id: 'ash', label: 'Graphite', hex: '#a1a1aa', lightHex: '#52525b', soft: 'rgba(161, 161, 170, 0.16)', lightSoft: 'rgba(82, 82, 91, 0.14)', isMono: false },
+          { id: 'cobalt', label: 'Cobalt', hex: '#3b82f6', soft: 'rgba(59, 130, 246, 0.16)' },
+          { id: 'crimson', label: 'Crimson', hex: '#e11d48', soft: 'rgba(225, 29, 72, 0.16)' },
+          { id: 'emerald', label: 'Emerald', hex: '#10b981', soft: 'rgba(16, 185, 129, 0.16)' },
+        ];
+
+        const store = {
+          get: function (k, fallback) {
+            try { return localStorage.getItem(k) || fallback; } catch { return fallback; }
+          },
+          set: function (k, v) {
+            try { localStorage.setItem(k, v); } catch {}
+          }
+        };
+
+        let isDark = store.get('sotode_theme', 'dark') !== 'light';
+        let accent = ACCENTS.find(a => a.id === store.get('sotode_accent_bw', 'mono')) || ACCENTS[0];
+
+        function getAccentHex() {
+          if (!isDark && accent.lightHex) return accent.lightHex;
+          return accent.hex;
+        }
+
+        function getAccentSoft() {
+          if (!isDark && accent.lightSoft) return accent.lightSoft;
+          return accent.soft;
+        }
+
+        function getAccentContrast() {
+          if (accent.isMono) return isDark ? '#09090b' : '#ffffff';
+          return '#ffffff';
+        }
+
+        function syncAccentCss() {
+          document.documentElement.style.setProperty('--accent', getAccentHex());
+          document.documentElement.style.setProperty('--accent-soft', getAccentSoft());
+          document.documentElement.style.setProperty('--accent-contrast', getAccentContrast());
+        }
+
+        const themeBtn = document.getElementById('theme-btn');
+        const swatchGroup = document.getElementById('swatch-group');
+        const splitThemeBtn = document.getElementById('split-theme-btn');
+        const splitSwatchGroup = document.getElementById('split-swatch-group');
+
+        function applyTheme() {
+          document.documentElement.classList.toggle('dark', isDark);
+          const lbl = isDark ? 'light' : 'dark';
+          themeBtn.textContent = lbl;
+          if (splitThemeBtn) splitThemeBtn.textContent = lbl;
+          store.set('sotode_theme', isDark ? 'dark' : 'light');
+          syncAccentCss();
+        }
+
+        function applyAccent(nextAccent) {
+          accent = nextAccent;
+          syncAccentCss();
+          store.set('sotode_accent_bw', accent.id);
+          renderSwatches();
+          if (typeof isSplitMode !== 'undefined' && isSplitMode && typeof refreshSplitWindows === 'function') {
+            refreshSplitWindows();
+          } else {
+            renderTab(activeTab);
+          }
+        }
+
+        function renderSwatchesInto(container) {
+          if (!container) return;
+          container.innerHTML = '';
+          ACCENTS.forEach(t => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'swatch-btn' + (t.id === accent.id ? ' selected' : '');
+            if (t.isMono) {
+              btn.style.background = 'linear-gradient(135deg, #ffffff 50%, #111111 50%)';
+            } else {
+              btn.style.backgroundColor = t.hex;
+            }
+            btn.title = t.label + ' accent';
+            btn.setAttribute('aria-label', 'Set ' + t.label + ' accent');
+            btn.addEventListener('click', () => applyAccent(t));
+            container.appendChild(btn);
+          });
+        }
+
+        function renderSwatches() {
+          renderSwatchesInto(swatchGroup);
+          renderSwatchesInto(splitSwatchGroup);
+        }
+
+        themeBtn.addEventListener('click', () => {
+          isDark = !isDark;
+          applyTheme();
+        });
+        if (splitThemeBtn) {
+          splitThemeBtn.addEventListener('click', () => {
+            isDark = !isDark;
+            applyTheme();
+          });
+        }
+
+        applyTheme();
+        renderSwatches();
+
+        // ==========================================
+        // 2. SMOOTH INTERACTIVE WAVES CANVAS
+        // ==========================================
+        (function initWaves() {
+          const canvas = document.getElementById('waves-canvas');
+          const ctx = canvas.getContext('2d');
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+          let width = window.innerWidth;
+          let height = window.innerHeight;
+          let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          const pointer = {
+            targetX: width * 0.5,
+            targetY: height * 0.5,
+            x: width * 0.5,
+            y: height * 0.5,
+            active: false,
+            strength: 0
+          };
+
+          function hexToRgb(hex) {
+            const num = parseInt(hex.replace('#', ''), 16);
+            return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+          }
+
+          function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+
+          resize();
+          window.addEventListener('resize', resize);
+
+          window.addEventListener('pointermove', (e) => {
+            pointer.targetX = e.clientX;
+            pointer.targetY = e.clientY;
+            if (!pointer.active) {
+              pointer.x = e.clientX;
+              pointer.y = e.clientY;
+            }
+            pointer.active = true;
+          });
+
+          window.addEventListener('pointerleave', () => {
+            pointer.active = false;
+          });
+
+          let lastTime = performance.now();
+          let time = 0;
+
+          function frame(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            const [ar, ag, ab] = hexToRgb(getAccentHex());
+
+            if (!reduced) {
+              time += dt * 0.95;
+              const posLerp = 1 - Math.exp(-dt * 9);
+              const strLerp = 1 - Math.exp(-dt * 6);
+              pointer.x += (pointer.targetX - pointer.x) * posLerp;
+              pointer.y += (pointer.targetY - pointer.y) * posLerp;
+              pointer.strength += ((pointer.active ? 1 : 0) - pointer.strength) * strLerp;
+            }
+
+            ctx.clearRect(0, 0, width, height);
+
+            const lineCount = 20;
+            const gap = height / (lineCount + 1);
+            const stepX = 8;
+            const cols = Math.ceil(width / stepX) + 1;
+            const sigma2 = 2 * 62 * 62;
+
+            for (let i = 1; i <= lineCount; i++) {
+              const baseY = i * gap;
+              const isAcc = i % 5 === 0;
+              const lineProx = pointer.strength * Math.exp(-Math.pow(baseY - pointer.y, 2) / (2 * 68 * 68));
+
+              if (isAcc) {
+                ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(isDark ? 0.24 : 0.22) + lineProx * 0.26})`;
+                ctx.lineWidth = 1.3;
+              } else if (lineProx > 0.04) {
+                const mix = lineProx * 0.35;
+                const baseVal = isDark ? 255 : 24;
+                const cr = Math.round(baseVal * (1 - mix) + ar * mix);
+                const cg = Math.round(baseVal * (1 - mix) + ag * mix);
+                const cb = Math.round(baseVal * (1 - mix) + ab * mix);
+                ctx.strokeStyle = `rgba(${cr},${cg},${cb},${0.09 + lineProx * 0.16})`;
+                ctx.lineWidth = 1 + lineProx * 0.35;
+              } else {
+                ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,24,27,0.09)';
+                ctx.lineWidth = 1;
+              }
+
+              const pts = [];
+              for (let c = 0; c <= cols; c++) {
+                const x = c * stepX;
+                let y = baseY +
+                  Math.sin(x * 0.0075 + time + i * 0.42) * 14 +
+                  Math.cos(x * 0.0038 - time * 0.65 + i * 0.85) * 7;
+
+                if (!reduced && pointer.strength > 0.005) {
+                  const dx = x - pointer.x;
+                  const dy = y - pointer.y;
+                  const d2 = dx * dx + dy * dy;
+                  if (d2 < 24000) {
+                    const falloff = Math.exp(-d2 / sigma2);
+                    y += Math.tanh(dy / 26) * falloff * pointer.strength * 24;
+                  }
+                }
+
+                pts.push({ x, y });
+              }
+
+              ctx.beginPath();
+              ctx.moveTo(pts[0].x, pts[0].y);
+              for (let p = 1; p < pts.length - 1; p++) {
+                const xc = (pts[p].x + pts[p + 1].x) * 0.5;
+                const yc = (pts[p].y + pts[p + 1].y) * 0.5;
+                ctx.quadraticCurveTo(pts[p].x, pts[p].y, xc, yc);
+              }
+              ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+              ctx.stroke();
+            }
+
+            if (!reduced) requestAnimationFrame(frame);
+          }
+
+          requestAnimationFrame(frame);
+        })();
+
+        // ==========================================
+        // 3. LOGO PNG AUTO-DISCOVERY, PARALLAX & INTERACTIONS
+        // ==========================================
+        let headpats = parseInt(store.get('sotode_headpats', '0'), 10) || 0;
+
+        const logoBtn = document.getElementById('logo-btn');
+        const logoImg = document.getElementById('logo-img');
+        const logoFallback = document.getElementById('logo-fallback');
+        const patsBadge = document.getElementById('pats-badge');
+        const bottomCredits = document.querySelector('.bottom-credits');
+
+        if (bottomCredits) {
+          setTimeout(() => {
+            bottomCredits.classList.add('faded');
+          }, 10000);
+        }
+
+        // Probe common filename/folder variants in case logo.png is placed in root or public/ or assets
+        const logoCandidates = ['logo.png', './logo.png', 'public/logo.png', 'assets/aistudio/logo_fdde52c8.png', 'Logo.png', 'logo.PNG'];
+        let logoProbeIdx = 0;
+
+        logoImg.addEventListener('error', () => {
+          logoProbeIdx += 1;
+          if (logoProbeIdx < logoCandidates.length) {
+            logoImg.src = logoCandidates[logoProbeIdx];
+          } else {
+            logoImg.style.display = 'none';
+            logoFallback.style.display = 'flex';
+          }
+        });
+
+        function updatePats() {
+          if (headpats > 0) {
+            patsBadge.style.display = 'inline-block';
+            patsBadge.textContent = 'pats: ' + headpats;
+          }
+        }
+        updatePats();
+
+        // Gentle inverted 3D parallax on logo hover only
+        const reducedParallax = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const parallaxState = {
+          tx: 0, ty: 0, tScale: 1, tDepth: 0,
+          cx: 0, cy: 0, cScale: 1, cDepth: 0,
+          popOffset: 0, popVel: 0,
+        };
+
+        logoBtn.addEventListener('pointerenter', () => {
+          parallaxState.tScale = 1.035;
+          parallaxState.tDepth = 1;
+        });
+
+        logoBtn.addEventListener('pointermove', (e) => {
+          const rect = logoBtn.getBoundingClientRect();
+          const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+          const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
+          parallaxState.tx = -nx;
+          parallaxState.ty = -ny;
+          parallaxState.tScale = 1.04;
+          parallaxState.tDepth = 1;
+        });
+
+        logoBtn.addEventListener('pointerleave', () => {
+          parallaxState.tx = 0;
+          parallaxState.ty = 0;
+          parallaxState.tScale = 1;
+          parallaxState.tDepth = 0;
+        });
+
+        if (!reducedParallax) {
+          let lastPTime = performance.now();
+          function animateLogoParallax(now) {
+            const dt = Math.min(0.05, Math.max(0.001, (now - lastPTime) / 1000));
+            lastPTime = now;
+            const k = 1 - Math.exp(-dt * 11);
+
+            parallaxState.cx += (parallaxState.tx - parallaxState.cx) * k;
+            parallaxState.cy += (parallaxState.ty - parallaxState.cy) * k;
+            parallaxState.cScale += (parallaxState.tScale - parallaxState.cScale) * k;
+            parallaxState.cDepth += (parallaxState.tDepth - parallaxState.cDepth) * k;
+
+            // Spring impulse for click bounce
+            const springF = -280 * parallaxState.popOffset - 22 * parallaxState.popVel;
+            parallaxState.popVel += springF * dt;
+            parallaxState.popOffset += parallaxState.popVel * dt;
+
+            const rx = -parallaxState.cy * 13;
+            const ry = parallaxState.cx * 13;
+            const shiftX = parallaxState.cx * 7;
+            const shiftY = parallaxState.cy * 7 + parallaxState.popOffset;
+            const scale = Math.max(0.88, parallaxState.cScale + parallaxState.popOffset * 0.006);
+
+            logoBtn.style.transform = `perspective(600px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+
+            const imgX = parallaxState.cx * 5 * parallaxState.cDepth;
+            const imgY = parallaxState.cy * 5 * parallaxState.cDepth;
+            const imgZ = 10 * parallaxState.cDepth;
+            const shadowX = (-parallaxState.cx * 9).toFixed(1);
+            const shadowY = (8 - parallaxState.cy * 9).toFixed(1);
+            logoImg.style.transform = `translate3d(${imgX.toFixed(2)}px, ${imgY.toFixed(2)}px, ${imgZ.toFixed(2)}px) scale(${(1 + 0.018 * parallaxState.cDepth).toFixed(4)})`;
+            logoImg.style.filter = `drop-shadow(${shadowX}px ${shadowY}px 16px rgba(0, 0, 0, 0.32))`;
+
+            const badgeX = parallaxState.cx * 8 * parallaxState.cDepth;
+            const badgeY = parallaxState.cy * 8 * parallaxState.cDepth;
+            const badgeZ = 18 * parallaxState.cDepth;
+            patsBadge.style.transform = `translate3d(${badgeX.toFixed(2)}px, ${badgeY.toFixed(2)}px, ${badgeZ.toFixed(2)}px)`;
+
+            requestAnimationFrame(animateLogoParallax);
+          }
+          requestAnimationFrame(animateLogoParallax);
+        }
+
+        logoBtn.addEventListener('click', () => {
+          headpats += 1;
+          store.set('sotode_headpats', String(headpats));
+          updatePats();
+          parallaxState.popVel = -165;
+        });
+
+        // ==========================================
+        // 4. TABS ROUTER & INDICATOR
+        // ==========================================
+        const TABS = ['about', 'social', 'fetch', 'weather'];
+        let activeTab = 'about';
+        let isSplitMode = false;
+        const tabsNav = document.getElementById('tabs-nav');
+        const tabContent = document.getElementById('tab-content');
+        const tabIndicator = document.getElementById('tab-indicator');
+
+        function moveIndicator(btn) {
+          tabIndicator.style.width = btn.offsetWidth + 'px';
+          tabIndicator.style.transform = `translateX(${btn.offsetLeft}px)`;
+        }
+
+        const tabButtons = Array.from(tabsNav.querySelectorAll('.tab-btn'));
+        tabButtons.forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        window.addEventListener('resize', () => {
+          const currentBtn = tabsNav.querySelector(`.tab-btn[data-tab="${activeTab}"]`);
+          if (currentBtn) moveIndicator(currentBtn);
+        });
+
+        function switchTab(tabId) {
+          if (!TABS.includes(tabId)) return;
+          activeTab = tabId;
+          tabButtons.forEach(b => {
+            const isAct = b.dataset.tab === tabId;
+            b.classList.toggle('active', isAct);
+            if (isAct) moveIndicator(b);
+          });
+          if (!isSplitMode) renderTab(tabId);
+        }
+
+        // ==========================================
+        // 4b. UNIFIED WINDOW PHYSICS (INERTIA + SPRING)
+        // ==========================================
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let topWindowZ = 35;
+
+        function attachPhysicsWindow(opts) {
+          const el = opts.el;
+          const handle = opts.handle;
+          const getBounds = opts.getBounds;
+          const onChange = opts.onChange || function () {};
+          const onRest = opts.onRest || function () {};
+          const onBringFront = opts.onBringFront || function () {};
+
+          const state = {
+            x: opts.initialX || 0,
+            y: opts.initialY || 0,
+            vx: 0,
+            vy: 0,
+            scale: opts.initialScale !== undefined ? opts.initialScale : 1,
+            vScale: 0,
+            mode: 'idle', // 'idle' | 'drag' | 'inertia' | 'spring'
+            tx: 0,
+            ty: 0,
+            tScale: 1,
+            raf: 0,
+            lastTime: 0,
+            springDoneCb: null
+          };
+
+          function clampPair(cx, cy) {
+            const b = getBounds(state);
+            return {
+              x: Math.max(b.minX, Math.min(b.maxX, cx)),
+              y: Math.max(b.minY, Math.min(b.maxY, cy)),
+              b
+            };
+          }
+
+          function renderTransform() {
+            const rx = Math.round(state.x * 100) / 100;
+            const ry = Math.round(state.y * 100) / 100;
+            const rs = Math.round(state.scale * 1000) / 1000;
+            if (rx === 0 && ry === 0 && rs === 1 && !opts.alwaysTransform) {
+              el.style.transform = '';
+            } else if (rs === 1) {
+              el.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+            } else {
+              el.style.transform = `translate3d(${rx}px, ${ry}px, 0) scale(${rs})`;
+            }
+            onChange(state);
+          }
+
+          function stopLoop() {
+            if (state.raf) {
+              cancelAnimationFrame(state.raf);
+              state.raf = 0;
+            }
+          }
+
+          function startLoop() {
+            stopLoop();
+            state.lastTime = performance.now();
+            state.raf = requestAnimationFrame(step);
+          }
+
+          function step(now) {
+            const dt = Math.min(0.035, Math.max(0.001, (now - state.lastTime) / 1000));
+            state.lastTime = now;
+
+            if (state.mode === 'inertia') {
+              const b = getBounds(state);
+              const friction = Math.exp(-dt * 4.2);
+              state.vx *= friction;
+              state.vy *= friction;
+              state.x += state.vx * dt;
+              state.y += state.vy * dt;
+
+              // Soft elastic bounce off viewport edges
+              if (state.x < b.minX) {
+                state.x = b.minX;
+                state.vx = Math.abs(state.vx) * 0.34;
+              } else if (state.x > b.maxX) {
+                state.x = b.maxX;
+                state.vx = -Math.abs(state.vx) * 0.34;
+              }
+              if (state.y < b.minY) {
+                state.y = b.minY;
+                state.vy = Math.abs(state.vy) * 0.34;
+              } else if (state.y > b.maxY) {
+                state.y = b.maxY;
+                state.vy = -Math.abs(state.vy) * 0.34;
+              }
+
+              renderTransform();
+
+              if (Math.hypot(state.vx, state.vy) < 8) {
+                state.vx = 0;
+                state.vy = 0;
+                state.mode = 'idle';
+                state.raf = 0;
+                onRest(state);
+                return;
+              }
+              state.raf = requestAnimationFrame(step);
+            } else if (state.mode === 'spring') {
+              const stiffness = 115;
+              const damping = 19;
+              const ax = (state.tx - state.x) * stiffness - state.vx * damping;
+              const ay = (state.ty - state.y) * stiffness - state.vy * damping;
+              const as = (state.tScale - state.scale) * stiffness - state.vScale * damping;
+
+              state.vx += ax * dt;
+              state.vy += ay * dt;
+              state.vScale += as * dt;
+              state.x += state.vx * dt;
+              state.y += state.vy * dt;
+              state.scale += state.vScale * dt;
+
+              renderTransform();
+
+              const dist = Math.hypot(state.tx - state.x, state.ty - state.y);
+              const speed = Math.hypot(state.vx, state.vy);
+              if (dist < 0.35 && speed < 3 && Math.abs(state.tScale - state.scale) < 0.002) {
+                state.x = state.tx;
+                state.y = state.ty;
+                state.scale = state.tScale;
+                state.vx = 0;
+                state.vy = 0;
+                state.vScale = 0;
+                state.mode = 'idle';
+                state.raf = 0;
+                renderTransform();
+                onRest(state);
+                const cb = state.springDoneCb;
+                state.springDoneCb = null;
+                if (cb) cb();
+                return;
+              }
+              state.raf = requestAnimationFrame(step);
+            }
+          }
+
+          let drag = null;
+
+          if (handle) {
+            handle.addEventListener('pointerdown', (e) => {
+              if (e.button !== 0 && e.pointerType === 'mouse') return;
+              if (e.target.closest('button')) return;
+              e.preventDefault();
+              onBringFront();
+              stopLoop();
+              state.mode = 'drag';
+              state.vx = 0;
+              state.vy = 0;
+              state.scale = 1;
+              state.springDoneCb = null;
+
+              const now = performance.now();
+              drag = {
+                pointerId: e.pointerId,
+                startX: e.clientX,
+                startY: e.clientY,
+                originX: state.x,
+                originY: state.y,
+                samples: [{ x: e.clientX, y: e.clientY, t: now }]
+              };
+              el.classList.add('dragging');
+              if (handle.setPointerCapture) {
+                try { handle.setPointerCapture(e.pointerId); } catch {}
+              }
+            });
+          }
+
+          function onMove(e) {
+            if (!drag || e.pointerId !== drag.pointerId) return;
+            const now = performance.now();
+            const dx = e.clientX - drag.startX;
+            const dy = e.clientY - drag.startY;
+            const clamped = clampPair(drag.originX + dx, drag.originY + dy);
+            state.x = clamped.x;
+            state.y = clamped.y;
+            renderTransform();
+
+            drag.samples.push({ x: e.clientX, y: e.clientY, t: now });
+            while (drag.samples.length > 2 && now - drag.samples[0].t > 85) {
+              drag.samples.shift();
+            }
+          }
+
+          window.addEventListener('pointermove', onMove);
+
+          function finishDrag(e) {
+            if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+            const samples = drag.samples;
+            drag = null;
+            el.classList.remove('dragging');
+
+            let vx = 0;
+            let vy = 0;
+            if (!prefersReducedMotion && samples.length >= 2) {
+              const now = performance.now();
+              const first = samples[0];
+              const last = samples[samples.length - 1];
+              const dtSec = (last.t - first.t) / 1000;
+              // Only launch inertia if pointer moved recently before release
+              if (dtSec > 0.004 && (now - last.t) < 95) {
+                vx = (last.x - first.x) / dtSec;
+                vy = (last.y - first.y) / dtSec;
+              }
+            }
+
+            const speed = Math.hypot(vx, vy);
+            const maxSpeed = 2400;
+            if (speed > maxSpeed) {
+              vx = (vx / speed) * maxSpeed;
+              vy = (vy / speed) * maxSpeed;
+            }
+
+            if (!prefersReducedMotion && Math.hypot(vx, vy) > 35) {
+              state.vx = vx;
+              state.vy = vy;
+              state.mode = 'inertia';
+              startLoop();
+            } else {
+              state.vx = 0;
+              state.vy = 0;
+              state.mode = 'idle';
+              onRest(state);
+            }
+          }
+
+          window.addEventListener('pointerup', finishDrag);
+          window.addEventListener('pointercancel', finishDrag);
+
+          return {
+            state,
+            setImmediate(nx, ny, nScale) {
+              stopLoop();
+              state.x = nx;
+              state.y = ny;
+              if (nScale !== undefined) state.scale = nScale;
+              state.vx = 0;
+              state.vy = 0;
+              state.mode = 'idle';
+              renderTransform();
+            },
+            clampNow(save) {
+              const clamped = clampPair(state.x, state.y);
+              state.x = clamped.x;
+              state.y = clamped.y;
+              renderTransform();
+              if (save) onRest(state);
+            },
+            springTo(tx, ty, tScale, cb) {
+              if (prefersReducedMotion) {
+                this.setImmediate(tx, ty, tScale !== undefined ? tScale : 1);
+                onRest(state);
+                if (cb) cb();
+                return;
+              }
+              state.tx = tx;
+              state.ty = ty;
+              state.tScale = tScale !== undefined ? tScale : 1;
+              state.mode = 'spring';
+              state.springDoneCb = cb || null;
+              startLoop();
+            },
+            destroy() {
+              stopLoop();
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', finishDrag);
+              window.removeEventListener('pointercancel', finishDrag);
+            }
+          };
+        }
+
+        // ==========================================
+        // 4c. MAIN WINDOW DRAG & SPLIT-WINDOWS CONTROLLER
+        // ==========================================
+        const mascotCol = document.getElementById('mascot-col');
+        const winBox = document.getElementById('window-box');
+        const dragBar = document.getElementById('window-dragbar');
+        const resetBtn = document.getElementById('window-reset-btn');
+        const splitBtn = document.getElementById('split-btn');
+        const splitDock = document.getElementById('split-dock');
+        const splitLayer = document.getElementById('split-layer');
+        const mergeBtn = document.getElementById('merge-btn');
+        const arrangeBtn = document.getElementById('arrange-btn');
+
+        const mascotPhysics = attachPhysicsWindow({
+          el: mascotCol,
+          handle: null,
+          getBounds() {
+            return { minX: -4000, maxX: 4000, minY: -4000, maxY: 4000 };
+          }
+        });
+
+        function getMascotCenterOffset() {
+          const rect = mascotCol.getBoundingClientRect();
+          const curScale = mascotPhysics.state.scale || 1;
+          const baseCenterX = (rect.left + rect.width / 2) - mascotPhysics.state.x;
+          const baseCenterY = (rect.top + rect.height / 2) - mascotPhysics.state.y;
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          if (vw >= 820) {
+            return {
+              x: vw / 2 - baseCenterX,
+              y: vh / 2 - baseCenterY,
+              scale: 0.96
+            };
+          }
+          return {
+            x: vw / 2 - baseCenterX,
+            y: 168 - baseCenterY,
+            scale: 0.84
+          };
+        }
+
+        let savedWinPos = { x: 0, y: 0 };
+        try {
+          const parsedPos = JSON.parse(store.get('sotode_win_pos', 'null'));
+          if (parsedPos && isFinite(parsedPos.x) && isFinite(parsedPos.y)) {
+            savedWinPos = { x: parsedPos.x, y: parsedPos.y };
+          }
+        } catch {}
+
+        const mainPhysics = attachPhysicsWindow({
+          el: winBox,
+          handle: dragBar,
+          initialX: savedWinPos.x,
+          initialY: savedWinPos.y,
+          getBounds(st) {
+            const rect = winBox.getBoundingClientRect();
+            const w = rect.width / (st.scale || 1);
+            const h = rect.height / (st.scale || 1);
+            const baseLeft = rect.left - st.x;
+            const baseTop = rect.top - st.y;
+            const minVisibleX = Math.min(90, w * 0.35);
+            return {
+              minX: -baseLeft - w + minVisibleX,
+              maxX: window.innerWidth - baseLeft - minVisibleX,
+              minY: -baseTop + 8,
+              maxY: window.innerHeight - baseTop - 44
+            };
+          },
+          onChange(st) {
+            resetBtn.hidden = (Math.abs(st.x) < 1 && Math.abs(st.y) < 1);
+          },
+          onRest(st) {
+            const clean = { x: Math.round(st.x), y: Math.round(st.y) };
+            store.set('sotode_win_pos', JSON.stringify(clean));
+          }
+        });
+
+        if (savedWinPos.x !== 0 || savedWinPos.y !== 0) {
+          mainPhysics.clampNow(false);
+        }
+
+        function resetMainWindow() {
+          mainPhysics.springTo(0, 0, 1, () => {
+            store.set('sotode_win_pos', JSON.stringify({ x: 0, y: 0 }));
+          });
+        }
+
+        resetBtn.addEventListener('click', resetMainWindow);
+        dragBar.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button')) return;
+          resetMainWindow();
+        });
+
+        window.addEventListener('resize', () => {
+          if (mainPhysics.state.x !== 0 || mainPhysics.state.y !== 0) {
+            mainPhysics.clampNow(true);
+          }
+          if (isSplitMode) {
+            const mTarget = getMascotCenterOffset();
+            mascotPhysics.springTo(mTarget.x, mTarget.y, mTarget.scale);
+            splitEntries.forEach(entry => entry.physics.clampNow(false));
+          }
+        });
+
+        // Split-window management (compact halo around centered logo)
+        let splitEntries = [];
+        let splitTimers = [];
+
+        function clearSplitTimers() {
+          splitTimers.forEach(t => clearTimeout(t));
+          splitTimers = [];
+        }
+
+        function computeSplitWidths() {
+          const vw = window.innerWidth;
+          if (vw >= 820) {
+            const innerGapX = Math.min(114, Math.max(88, Math.round(vw * 0.08)));
+            const maxHalfW = Math.max(240, Math.floor((vw - innerGapX * 2 - 44) / 2));
+            return {
+              innerGapX,
+              widths: {
+                about: Math.min(350, maxHalfW),
+                social: Math.min(355, maxHalfW),
+                fetch: Math.min(410, maxHalfW),
+                weather: Math.min(355, maxHalfW)
+              }
+            };
+          }
+          const cardW = Math.min(340, vw - 28);
+          return {
+            innerGapX: 0,
+            widths: { about: cardW, social: cardW, fetch: cardW, weather: cardW }
+          };
+        }
+
+        function computeSlotPosition(id, cardW, cardH, innerGapX) {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          const cx = vw / 2;
+          const cy = vh / 2;
+
+          if (vw >= 820) {
+            const gapY = 12;
+            const isLeft = (id === 'about' || id === 'fetch');
+            const isTop = (id === 'about' || id === 'social');
+            const rawX = isLeft ? (cx - innerGapX - cardW) : (cx + innerGapX);
+            const rawY = isTop ? (cy - gapY - cardH) : (cy + gapY);
+            return {
+              x: Math.round(Math.max(12, Math.min(vw - cardW - 12, rawX))),
+              y: Math.round(Math.max(58, Math.min(vh - Math.min(cardH, vh - 84) - 34, rawY)))
+            };
+          }
+
+          const idx = TABS.indexOf(id);
+          const sidePad = 14;
+          const stepX = Math.max(0, (vw - cardW - sidePad * 2) / 3);
+          return {
+            x: Math.round(sidePad + idx * stepX),
+            y: Math.round(Math.min(vh - 180, 270 + idx * 42))
+          };
+        }
+
+        function renderTabInto(tabId, container) {
+          if (tabId === 'about') renderAbout(container);
+          else if (tabId === 'social') renderSocial(container);
+          else if (tabId === 'fetch') renderFetch(container);
+          else if (tabId === 'weather') renderWeather(container);
+        }
+
+        function refreshSplitWindows() {
+          splitEntries.forEach(entry => {
+            renderTabInto(entry.id, entry.body);
+          });
+        }
+
+        function bringSplitToFront(el) {
+          topWindowZ += 1;
+          el.style.zIndex = String(topWindowZ);
+        }
+
+        function closeSingleSplit(entry) {
+          const originRect = winBox.getBoundingClientRect();
+          entry.el.style.opacity = '0';
+          entry.physics.springTo(
+            originRect.left + (originRect.width - entry.el.offsetWidth) * 0.5,
+            originRect.top + 14,
+            0.92,
+            () => {
+              entry.physics.destroy();
+              entry.el.remove();
+              splitEntries = splitEntries.filter(item => item !== entry);
+              if (splitEntries.length === 0) {
+                finishMergeState();
+              }
+            }
+          );
+        }
+
+        function finishMergeState() {
+          clearSplitTimers();
+          isSplitMode = false;
+          splitDock.classList.remove('visible');
+          winBox.classList.remove('is-split-hidden');
+          mascotPhysics.springTo(0, 0, 1);
+          const curX = mainPhysics.state.x;
+          const curY = mainPhysics.state.y;
+          mainPhysics.setImmediate(curX, curY, 0.95);
+          mainPhysics.springTo(curX, curY, 1);
+          renderTab(activeTab);
+        }
+
+        function openSplitMode() {
+          if (isSplitMode) return;
+          isSplitMode = true;
+          clearSplitTimers();
+          clearInterval(typeTimer);
+
+          const originRect = winBox.getBoundingClientRect();
+          const { innerGapX, widths } = computeSplitWidths();
+
+          // Move logo smoothly to exact screen center
+          const mTarget = getMascotCenterOffset();
+          mascotPhysics.springTo(mTarget.x, mTarget.y, mTarget.scale);
+
+          winBox.classList.add('is-split-hidden');
+          splitDock.classList.add('visible');
+          splitLayer.innerHTML = '';
+          splitEntries = [];
+
+          TABS.forEach((tabId, idx) => {
+            const w = widths[tabId];
+            const card = document.createElement('section');
+            card.className = 'split-win';
+            card.style.width = w + 'px';
+            card.style.opacity = '0';
+            topWindowZ += 1;
+            card.style.zIndex = String(topWindowZ);
+
+            card.innerHTML = `
+              <div class="split-win-bar" title="Drag with inertia">
+                <span class="window-grip">⋮⋮ <span>${tabId}</span></span>
+                <button class="split-win-close" type="button" aria-label="Close ${tabId} window">×</button>
+              </div>
+              <div class="split-win-body"></div>
+            `;
+
+            splitLayer.appendChild(card);
+            const bar = card.querySelector('.split-win-bar');
+            const closeBtn = card.querySelector('.split-win-close');
+            const body = card.querySelector('.split-win-body');
+
+            renderTabInto(tabId, body);
+
+            const startX = Math.round(originRect.left + (originRect.width - w) * 0.5);
+            const startY = Math.round(originRect.top + 14);
+
+            const phys = attachPhysicsWindow({
+              el: card,
+              handle: bar,
+              alwaysTransform: true,
+              initialX: startX,
+              initialY: startY,
+              initialScale: 0.92,
+              getBounds() {
+                const cw = card.offsetWidth || w;
+                const minVis = 70;
+                return {
+                  minX: -cw + minVis,
+                  maxX: window.innerWidth - minVis,
+                  minY: 8,
+                  maxY: window.innerHeight - 40
+                };
+              },
+              onBringFront() {
+                bringSplitToFront(card);
+              }
+            });
+
+            card.addEventListener('pointerdown', () => bringSplitToFront(card));
+
+            const entry = { id: tabId, el: card, body, physics: phys };
+            splitEntries.push(entry);
+
+            closeBtn.addEventListener('click', () => closeSingleSplit(entry));
+
+            const measuredH = card.offsetHeight || 260;
+            const targetPos = computeSlotPosition(tabId, w, measuredH, innerGapX);
+
+            const delay = prefersReducedMotion ? 0 : idx * 55;
+            const timer = setTimeout(() => {
+              card.style.opacity = '1';
+              phys.springTo(targetPos.x, targetPos.y, 1);
+            }, delay);
+            splitTimers.push(timer);
+          });
+        }
+
+        function arrangeSplitWindows() {
+          if (!isSplitMode) return;
+          const mTarget = getMascotCenterOffset();
+          mascotPhysics.springTo(mTarget.x, mTarget.y, mTarget.scale);
+          const { innerGapX, widths } = computeSplitWidths();
+          splitEntries.forEach(entry => {
+            const w = widths[entry.id] || 340;
+            entry.el.style.width = w + 'px';
+            const measuredH = entry.el.offsetHeight || 260;
+            const targetPos = computeSlotPosition(entry.id, w, measuredH, innerGapX);
+            entry.physics.springTo(targetPos.x, targetPos.y, 1);
+          });
+        }
+
+        function mergeSplitMode() {
+          if (!isSplitMode) return;
+          clearSplitTimers();
+          mascotPhysics.springTo(0, 0, 1);
+          const originRect = winBox.getBoundingClientRect();
+          const list = splitEntries.slice();
+          if (list.length === 0) {
+            finishMergeState();
+            return;
+          }
+
+          let remaining = list.length;
+          list.forEach((entry, idx) => {
+            const targetX = Math.round(originRect.left + (originRect.width - entry.el.offsetWidth) * 0.5);
+            const targetY = Math.round(originRect.top + 14);
+            const timer = setTimeout(() => {
+              entry.el.style.opacity = '0';
+              entry.physics.springTo(targetX, targetY, 0.92, () => {
+                entry.physics.destroy();
+                entry.el.remove();
+                remaining -= 1;
+                if (remaining <= 0) {
+                  splitEntries = [];
+                  finishMergeState();
+                }
+              });
+            }, prefersReducedMotion ? 0 : idx * 35);
+            splitTimers.push(timer);
+          });
+        }
+
+        splitBtn.addEventListener('click', openSplitMode);
+        mergeBtn.addEventListener('click', mergeSplitMode);
+        arrangeBtn.addEventListener('click', arrangeSplitWindows);
+
+        // Keyboard shortcuts: 1-4 tabs, t theme, s split/merge
+        window.addEventListener('keydown', (e) => {
+          const tag = e.target && e.target.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          const num = parseInt(e.key, 10) - 1;
+          if (num >= 0 && num < TABS.length) {
+            if (isSplitMode) {
+              const found = splitEntries.find(item => item.id === TABS[num]);
+              if (found) bringSplitToFront(found.el);
+            } else {
+              switchTab(TABS[num]);
+            }
+            return;
+          }
+          const k = e.key.toLowerCase();
+          if (k === 't') {
+            isDark = !isDark;
+            applyTheme();
+          } else if (k === 's') {
+            if (isSplitMode) mergeSplitMode();
+            else openSplitMode();
+          }
+        });
+
+        // ==========================================
+        // 5. TAB: ABOUT (sotode, asfurce)
+        // ==========================================
+        const ABOUT_TAGLINE = '· photography & pc hardware';
+        let typeTimer = null;
+
+        function renderAbout(root) {
+          root.innerHTML = `
+            <div class="tab-pane fs-13" style="line-height:1.65">
+              <p style="margin:0 0 12px">
+                <strong style="color:var(--text-strong)">sotode, asfurce</strong>
+                <span class="bio-typed muted" style="margin-left:6px"></span><span class="cursor-blink" aria-hidden="true"></span>
+              </p>
+              <p class="muted" style="margin:0 0 12px">
+                sometimes i go out to take photos.
+              </p>
+              <p class="muted" style="margin:0">
+                some shit in process
+              </p>
+
+              <div class="row-between divider-top" style="margin-top:20px">
+                <span class="fs-11 muted">perm, russia (UTC+5) · stack: html · js · windows</span>
+              </div>
+            </div>
+          `;
+
+          const typedEl = root.querySelector('.bio-typed');
+          clearInterval(typeTimer);
+          let i = 0;
+          typedEl.textContent = '';
+          typeTimer = setInterval(() => {
+            i += 1;
+            typedEl.textContent = ABOUT_TAGLINE.slice(0, i);
+            if (i >= ABOUT_TAGLINE.length) clearInterval(typeTimer);
+          }, 24);
+        }
+
+
+        // ==========================================
+        // 7. TAB: SOCIAL & GUESTBOOK
+        // ==========================================
+        const SOCIALS = [
+          { name: 'telegram', handle: '@sotode', note: 'fastest reply / daily posts' },
+          { name: 'github', handle: 'github.com/asfurce', note: 'configs & experiments' },
+          { name: 'discord', handle: 'asfurce', note: 'late night calls' },
+          { name: 'email', handle: 'ziryanov.m.v@mail.ru', note: 'collabs & projects' },
+        ];
+        let guestNotes = (() => {
+          try {
+            const p = JSON.parse(store.get('sotode_guestbook', 'null'));
+            if (Array.isArray(p)) {
+              return p.filter(n => !(
+                (n.id === '1' && n.author === 'milo') ||
+                (n.id === '2' && n.author === 'anon')
+              ));
+            }
+          } catch {}
+          return [];
+        })();
+
+        function escapeHtml(s) {
+          return String(s).replace(/[&<>"']/g, c => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+          }[c]));
+        }
+
+        function renderSocial(root) {
+          root.innerHTML = `
+            <div class="tab-pane fs-13">
+              <div>
+                ${SOCIALS.map(s => `
+                  <button type="button" class="social-row" data-copy="${s.handle}">
+                    <span style="display:flex;align-items:baseline;gap:10px;min-width:0">
+                      <strong class="social-name" style="width:72px;flex-shrink:0">${s.name}</strong>
+                      <span class="muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.handle}</span>
+                    </span>
+                    <span class="fs-11 faint copy-label">${s.note} · copy</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              <div class="divider-top">
+                <div class="row-between fs-11 muted">
+                  <span>leave a quick note</span>
+                  <span>saved locally</span>
+                </div>
+                <form class="guest-form">
+                  <input class="text-input guest-author" type="text" placeholder="name" maxlength="18" style="width:86px" />
+                  <input class="text-input guest-msg" type="text" placeholder="drop a hi or vibecheck..." maxlength="90" style="flex:1;min-width:140px" />
+                  <button type="submit" class="accent-btn">send</button>
+                </form>
+                <div class="guest-list">
+                  ${guestNotes.map(n => `
+                    <div class="row-between fs-12" style="flex-wrap:nowrap">
+                      <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                        <strong style="color:var(--accent)">${escapeHtml(n.author)}</strong>
+                        <span class="faint"> : </span>
+                        <span>${escapeHtml(n.text)}</span>
+                      </span>
+                      <span class="fs-11 faint" style="flex-shrink:0;display:flex;gap:8px;align-items:center">
+                        <span>${escapeHtml(n.date)}</span>
+                        <button type="button" class="del-note fs-11 muted" data-id="${n.id}" aria-label="Delete note">×</button>
+                      </span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+
+          root.querySelectorAll('[data-copy]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const val = btn.dataset.copy;
+              if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+              const lbl = btn.querySelector('.copy-label');
+              const prev = lbl.textContent;
+              lbl.textContent = '✓ copied';
+              lbl.style.color = getAccentHex();
+              setTimeout(() => {
+                lbl.textContent = prev;
+                lbl.style.color = '';
+              }, 1400);
+            });
+          });
+
+          root.querySelector('.guest-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const msgInput = root.querySelector('.guest-msg');
+            const authInput = root.querySelector('.guest-author');
+            const txt = msgInput.value.trim();
+            if (!txt) return;
+            const now = new Date();
+            const stamp = String(now.getDate()).padStart(2, '0') + '.' + String(now.getMonth() + 1).padStart(2, '0');
+            guestNotes = [{
+              id: String(Date.now()),
+              author: (authInput.value.trim() || 'anon').slice(0, 18),
+              text: txt.slice(0, 90),
+              date: stamp
+            }, ...guestNotes].slice(0, 6);
+            store.set('sotode_guestbook', JSON.stringify(guestNotes));
+            renderSocial(root);
+          });
+
+          root.querySelectorAll('.del-note').forEach(b => {
+            b.addEventListener('click', () => {
+              guestNotes = guestNotes.filter(n => n.id !== b.dataset.id);
+              store.set('sotode_guestbook', JSON.stringify(guestNotes));
+              renderSocial(root);
+            });
+          });
+        }
+
+        // ==========================================
+        // 8. TAB: FETCH (Windows & Pixel 8 Pro)
+        // ==========================================
+        const HOSTS = [
+          {
+            id: 'windows',
+            label: 'windows',
+            prompt: 'PS C:\\Users\\Михаил> fastfetch',
+            title: 'Михаил@asfurce',
+            ascii: [
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////',
+              '/////////////// ///////////////'
+            ],
+            specs: [
+              ['os', 'Windows 11 Home (26H2) x86_64'],
+              ['host', 'B550M DS3H'],
+              ['kernel', 'WIN32_NT 10.0.26300.10248'],
+              ['shell', 'Windows PowerShell 5.1.26100.9818'],
+              ['cpu', 'AMD Ryzen 5 5600X (12) @ 4.65 GHz'],
+              ['gpu', 'NVIDIA GeForce RTX 3080 @ 2.10 GHz (11.81 GiB)'],
+              ['memory', '15.90 GiB'],
+              ['locale', 'ru_RU.CP866']
+            ]
+          },
+          {
+            id: 'pixel',
+            label: 'pixel',
+            prompt: '~ $ fastfetch',
+            title: 'u0_a341@localhost',
+            ascii: [
+              ' .-----------------. ',
+              '|  _______________  |',
+              '| | (O)(O)   (o)  | |',
+              '|  `-------------\'  |',
+              '|                   |',
+              '|         G         |',
+              '|                   |',
+              '|                   |',
+              '|                   |',
+              '|                   |',
+              '|                   |',
+              '|                   |',
+              '|                   |',
+              ' `-----------------\' '
+            ],
+            specs: [
+              ['os', 'Android REL 17 aarch64'],
+              ['host', 'Google Pixel 8 Pro'],
+              ['kernel', 'Linux 6.1.176-android14-11-g8bc4db3e2da0-ab16799669'],
+              ['shell', 'bash 5.3.9'],
+              ['cpu', 'Tensor G3 (1+4+4) @ 2.91 GHz'],
+              ['gpu', 'Mali-G715 MC7 [Integrated]'],
+              ['memory', '11.30 GiB'],
+              ['disk (/storage/emulated)', '109.66 GiB'],
+              ['locale', 'en_US.UTF-8']
+            ]
+          }
+        ];
+        let hostIdx = 0;
+
+        function renderFetch(root) {
+          const h = HOSTS[hostIdx];
+          root.innerHTML = `
+            <div class="tab-pane fs-12">
+              <div class="row-between divider-bottom">
+                <div style="display:flex;gap:4px">
+                  ${HOSTS.map((item, idx) => `
+                    <button type="button" class="seg-btn ${idx === hostIdx ? 'active' : ''}" data-host="${idx}">${item.label}</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="fetch-scroll">
+                <div class="fs-11 muted" style="margin-bottom:8px">${escapeHtml(h.prompt)}</div>
+                <div class="fetch-wrap">
+                  <pre class="fetch-ascii">${escapeHtml(h.ascii.join('\n'))}</pre>
+                  <div class="fetch-specs">
+                    <div style="font-weight:600;color:var(--text-strong)">${escapeHtml(h.title)}</div>
+                    <div class="faint fs-11" style="margin-bottom:4px">----------------</div>
+                    ${h.specs.map((row, idx) => `
+                      <div class="fetch-row" style="animation-delay:${Math.min(idx, 12) * 0.02}s">
+                        <span class="fetch-key">${escapeHtml(row[0])}:</span>
+                        <span>${escapeHtml(row[1])}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          root.querySelectorAll('[data-host]').forEach(b => {
+            b.addEventListener('click', () => {
+              hostIdx = parseInt(b.dataset.host, 10);
+              renderFetch(root);
+            });
+          });
+        }
+
+        // ==========================================
+        // 9. TAB: WEATHER (Perm only via Open-Meteo)
+        // ==========================================
+        let weatherUnit = 'C';
+        let weatherData = {
+          tempC: -8,
+          feelsLikeC: -13,
+          windKmh: 12,
+          humidity: 82,
+          code: 71,
+          isLive: false,
+          hourly: [
+            { time: '00:00', tempC: -9 }, { time: '01:00', tempC: -9 }, { time: '02:00', tempC: -10 },
+            { time: '03:00', tempC: -10 }, { time: '04:00', tempC: -10 }, { time: '05:00', tempC: -11 },
+            { time: '06:00', tempC: -10 }, { time: '07:00', tempC: -9 }, { time: '08:00', tempC: -8 },
+            { time: '09:00', tempC: -7 }, { time: '10:00', tempC: -7 }, { time: '11:00', tempC: -6 }
+          ]
+        };
+
+        function describeCode(code) {
+          if (code === 0 || code === 1) return { label: 'clear sky', kind: 'clear' };
+          if (code === 2 || code === 3 || code === 45 || code === 48) return { label: 'overcast clouds', kind: 'cloudy' };
+          if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: 'light snow', kind: 'snow' };
+          return { label: 'rain / drizzle', kind: 'rain' };
+        }
+
+        function weatherSvg(kind) {
+          if (kind === 'clear') {
+            const rays = [0,45,90,135,180,225,270,315].map(deg => {
+              const r = deg * Math.PI / 180;
+              return `<line x1="${(40 + Math.cos(r)*17).toFixed(1)}" y1="${(32 + Math.sin(r)*17).toFixed(1)}" x2="${(40 + Math.cos(r)*23).toFixed(1)}" y2="${(32 + Math.sin(r)*23).toFixed(1)}" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>`;
+            }).join('');
+            return `<svg viewBox="0 0 80 64" width="80" height="64"><g class="svg-spin"><circle cx="40" cy="32" r="12" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${rays}</g></svg>`;
+          }
+          const cloud = `<path class="svg-cloud" d="M 22 38 H 58 A 9 9 0 0 0 58 20 A 13 13 0 0 0 33 17 A 10 10 0 0 0 22 38 Z" fill="none" stroke="var(--text)" stroke-width="2.4" stroke-linejoin="round"/>`;
+          let precip = '';
+          if (kind === 'rain') {
+            precip = [28, 40, 52].map((x, i) => `<line class="svg-drop" style="animation-delay:${i*0.25}s" x1="${x}" y1="44" x2="${x-3}" y2="54" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>`).join('');
+          } else if (kind === 'snow') {
+            precip = [27, 40, 53].map((x, i) => `<circle class="svg-drop" style="animation-delay:${i*0.35}s" cx="${x}" cy="49" r="2" fill="var(--accent)"/>`).join('');
+          }
+          return `<svg viewBox="0 0 80 64" width="80" height="64">${cloud}${precip}</svg>`;
+        }
+
+        function fetchPermWeather(root) {
+          const url = 'https://api.open-meteo.com/v1/forecast?latitude=58.0105&longitude=56.2502&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=temperature_2m&timezone=Asia%2FYekaterinburg&forecast_days=2';
+          fetch(url)
+            .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+            .then(data => {
+              const cur = data && data.current;
+              if (!cur || typeof cur.temperature_2m !== 'number') return;
+              const times = Array.isArray(data.hourly && data.hourly.time) ? data.hourly.time : [];
+              const temps = Array.isArray(data.hourly && data.hourly.temperature_2m) ? data.hourly.temperature_2m : [];
+              let startIdx = 0;
+              if (cur.time && times.length) {
+                const pref = String(cur.time).slice(0, 13);
+                const idx = times.findIndex(t => String(t).startsWith(pref));
+                if (idx >= 0) startIdx = idx;
+              }
+              const hourly = times.length ? times.slice(startIdx, startIdx + 12).map((t, i) => ({
+                time: String(t).slice(11, 16),
+                tempC: Math.round(temps[startIdx + i] ?? cur.temperature_2m)
+              })) : weatherData.hourly;
+
+              weatherData = {
+                tempC: Math.round(cur.temperature_2m),
+                feelsLikeC: Math.round(cur.apparent_temperature ?? cur.temperature_2m),
+                windKmh: Math.round(cur.wind_speed_10m ?? 12),
+                humidity: Math.round(cur.relative_humidity_2m ?? 82),
+                code: cur.weather_code ?? 71,
+                isLive: true,
+                hourly
+              };
+              if (isSplitMode) {
+                const wEntry = splitEntries.find(item => item.id === 'weather');
+                if (wEntry) drawWeatherDom(wEntry.body);
+              } else if (activeTab === 'weather') {
+                drawWeatherDom(root);
+              }
+            })
+            .catch(() => {});
+        }
+
+        function drawWeatherDom(root) {
+          const toU = c => weatherUnit === 'C' ? c : Math.round((c * 9) / 5 + 32);
+          const info = describeCode(weatherData.code);
+          const vals = weatherData.hourly.map(h => toU(h.tempC));
+          const minT = Math.min.apply(null, vals);
+          const maxT = Math.max.apply(null, vals);
+          const span = Math.max(1, maxT - minT);
+
+          const pts = vals.map((t, i) => {
+            const x = (i / Math.max(1, vals.length - 1)) * 280;
+            const y = 38 - ((t - minT) / span) * 28;
+            return x.toFixed(1) + ',' + y.toFixed(1);
+          }).join(' ');
+
+          const dots = vals.map((t, i) => {
+            if (i % 3 !== 0 && i !== vals.length - 1) return '';
+            const x = (i / Math.max(1, vals.length - 1)) * 280;
+            const y = 38 - ((t - minT) / span) * 28;
+            return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.6"/>`;
+          }).join('');
+
+          root.innerHTML = `
+            <div class="tab-pane fs-12">
+              <div class="row-between divider-bottom">
+                <div>
+                  <strong style="color:var(--text-strong)">Perm, Russia</strong>
+                  <span class="fs-11 muted" style="margin-left:6px">58.01°N, 56.25°E</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <button class="outline-btn unit-btn" type="button">°${weatherUnit}</button>
+                  <button class="fs-12 muted w-refresh" type="button" aria-label="Refresh weather">↻</button>
+                </div>
+              </div>
+
+              <div class="row-between" style="flex-wrap:nowrap">
+                <div style="display:flex;align-items:center;gap:14px">
+                  ${weatherSvg(info.kind)}
+                  <div>
+                    <div class="weather-temp">${toU(weatherData.tempC)}°${weatherUnit}</div>
+                    <div class="muted" style="margin-top:4px">${info.label} · feels ${toU(weatherData.feelsLikeC)}°${weatherUnit}</div>
+                  </div>
+                </div>
+                <div class="fs-11 muted" style="text-align:right;line-height:1.6">
+                  <div>wind: ${weatherData.windKmh} km/h</div>
+                  <div>humidity: ${weatherData.humidity}%</div>
+                  <div>${weatherData.isLive ? 'open-meteo live' : 'offline fallback'}</div>
+                </div>
+              </div>
+
+              <div class="divider-top">
+                <div class="row-between fs-11 muted" style="margin-bottom:6px">
+                  <span>next 12h (${weatherData.hourly[0].time} – ${weatherData.hourly[weatherData.hourly.length - 1].time})</span>
+                  <span>min ${minT}°${weatherUnit} / max ${maxT}°${weatherUnit}</span>
+                </div>
+                <svg viewBox="0 0 280 46" style="width:100%;height:48px;overflow:visible">
+                  <polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+                  ${dots}
+                </svg>
+              </div>
+            </div>
+          `;
+
+          root.querySelector('.unit-btn').addEventListener('click', () => {
+            weatherUnit = weatherUnit === 'C' ? 'F' : 'C';
+            drawWeatherDom(root);
+          });
+          root.querySelector('.w-refresh').addEventListener('click', () => fetchPermWeather(root));
+        }
+
+        function renderWeather(root) {
+          drawWeatherDom(root);
+          fetchPermWeather(root);
+        }
+
+        function renderTab(tabId) {
+          clearInterval(typeTimer);
+          renderTabInto(tabId, tabContent);
+        }
+
+        // Init first tab
+        switchTab('about');
+      })();
+    </script>
+  </body>
+</html>

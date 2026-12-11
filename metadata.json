@@ -1,0 +1,6 @@
+{
+  "name": "kurox.space — Interactive Indie Bio",
+  "description": "Minimalist indie-web personal hub with interactive canvas backgrounds, animated mascot, system fetch, live weather, projects, and Web Audio synth player.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
