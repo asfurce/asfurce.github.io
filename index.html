@@ -11,26 +11,34 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
     <style>
       :root {
-        --bg: #fafafa;
-        --panel: rgba(255, 255, 255, 0.92);
-        --border: #d4d4d8;
-        --border-subtle: #e4e4e7;
+        --bg: #f3f3f3;
+        --panel: rgba(249, 249, 249, 0.94);
+        --win-titlebar: #eeeeee;
+        --win-toolbar: #f5f5f5;
+        --win-surface: #ffffff;
+        --win-hover: rgba(0, 0, 0, 0.06);
+        --border: rgba(0, 0, 0, 0.12);
+        --border-subtle: rgba(0, 0, 0, 0.07);
         --text: #18181b;
         --text-strong: #09090b;
         --text-muted: #52525b;
         --text-faint: #71717a;
         --accent: #111111;
         --accent-contrast: #ffffff;
-        --accent-soft: rgba(17, 17, 17, 0.12);
+        --accent-soft: rgba(17, 17, 17, 0.1);
         --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
         --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       }
 
       html.dark {
-        --bg: #0b0b0c;
-        --panel: rgba(18, 18, 20, 0.92);
-        --border: #2e2e32;
-        --border-subtle: #1f1f23;
+        --bg: #070708;
+        --panel: rgba(16, 16, 18, 0.94);
+        --win-titlebar: #1a1a1d;
+        --win-toolbar: #131315;
+        --win-surface: #0e0e10;
+        --win-hover: rgba(255, 255, 255, 0.08);
+        --border: rgba(255, 255, 255, 0.11);
+        --border-subtle: rgba(255, 255, 255, 0.07);
         --text: #e4e4e7;
         --text-strong: #ffffff;
         --text-muted: #a1a1aa;
@@ -119,7 +127,7 @@
       /* Left column: Logo & Handle */
       .mascot-col {
         position: relative;
-        z-index: 25;
+        z-index: 5;
         width: 100%;
         max-width: 230px;
         flex-shrink: 0;
@@ -128,23 +136,6 @@
         align-items: center;
         user-select: none;
         will-change: transform;
-      }
-
-      .whisper-box {
-        height: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 8px;
-      }
-
-      .whisper-text {
-        margin: 0;
-        font-size: 11px;
-        color: var(--text-muted);
-        text-align: center;
-        white-space: nowrap;
-        transition: opacity 0.18s ease, transform 0.18s ease;
       }
 
       .logo-btn {
@@ -212,89 +203,158 @@
         white-space: nowrap;
       }
 
-      /* Right column: Draggable Terminal Window */
-      .window-box {
-        position: relative;
-        z-index: 2;
-        width: 100%;
-        max-width: 580px;
-        background: var(--panel);
-        backdrop-filter: blur(4px);
+      .reopen-win-btn {
+        margin-top: 12px;
+        padding: 5px 12px;
+        border-radius: 6px;
         border: 1px solid var(--border);
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-        transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        background: var(--win-titlebar);
+        font-size: 11px;
+        color: var(--text);
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .reopen-win-btn:hover {
+        border-color: var(--accent);
+        background: var(--win-hover);
+      }
+
+      .reopen-win-btn[hidden] {
+        display: none;
+      }
+
+      .section-title {
+        font-family: var(--font-display);
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: var(--text-strong);
+      }
+
+      /* Windows 11 shared window surface */
+      .window-box,
+      .split-win {
+        background: var(--win-surface);
+        backdrop-filter: blur(18px) saturate(130%);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.05);
         will-change: transform, opacity;
       }
 
-      .window-box.dragging {
-        z-index: 20;
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      /* Right column: Windows 11 Draggable Window */
+      .window-box {
+        position: relative;
+        z-index: 15;
+        width: 100%;
+        max-width: 580px;
+        transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .window-box.dragging,
+      .split-win.dragging {
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(255, 255, 255, 0.07);
         user-select: none;
       }
 
-      .window-box.is-split-hidden {
+      .window-box.dragging {
+        z-index: 25;
+      }
+
+      .window-box.is-split-hidden,
+      .window-box.is-closed {
         opacity: 0;
         pointer-events: none;
       }
 
-      .window-dragbar {
+      .window-box.minimized .tabs-nav,
+      .window-box.minimized .tab-content,
+      .window-box.minimized .window-footer {
+        display: none;
+      }
+
+      .window-dragbar,
+      .split-win-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 5px 14px;
+        padding: 0 0 0 12px;
+        background: var(--win-titlebar);
         border-bottom: 1px solid var(--border-subtle);
-        font-size: 10px;
-        color: var(--text-faint);
         cursor: grab;
         touch-action: none;
         user-select: none;
-        transition: color 0.15s ease, background-color 0.15s ease;
+        transition: color 0.15s ease, background-color 0.25s ease;
       }
 
-      @media (min-width: 640px) {
-        .window-dragbar {
-          padding: 5px 20px;
-        }
+      .window-dragbar {
+        height: 34px;
+        font-size: 11px;
+        color: var(--text-muted);
       }
 
       .window-dragbar:hover {
-        color: var(--text-muted);
+        color: var(--text);
       }
 
       .window-box.dragging .window-dragbar,
       .split-win.dragging .split-win-bar {
         cursor: grabbing;
-        color: var(--accent);
+        color: var(--text-strong);
       }
 
       .window-grip {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        letter-spacing: 0.03em;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .win-title-label {
+        font-family: var(--font-display);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: var(--text-strong);
+        white-space: nowrap;
       }
 
       .window-drag-actions {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        height: 100%;
       }
 
-      .window-reset-btn {
-        font-size: 10px;
+      /* Windows 11 Caption Buttons (Minimize / Split / Close) */
+      .win11-controls {
+        display: inline-flex;
+        align-items: stretch;
+        height: 100%;
+      }
+
+      .win11-btn {
+        width: 42px;
+        height: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         color: var(--text-muted);
-        padding: 1px 7px;
-        border: 1px solid var(--border-subtle);
-        transition: color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        transition: background-color 0.12s ease, color 0.12s ease;
       }
 
-      .window-reset-btn:hover {
-        color: var(--accent);
-        border-color: var(--accent);
+      .win11-btn:hover {
+        background: var(--win-hover);
+        color: var(--text-strong);
       }
 
-      .window-reset-btn[hidden] {
-        display: none;
+      .win11-btn.win11-close:hover {
+        background: #c42b1c;
+        color: #ffffff;
+      }
+
+      .win11-btn.win11-close:active {
+        background: #b22719;
+        color: #ffffff;
       }
 
       /* Split windows layer & dock */
@@ -306,9 +366,10 @@
         opacity: 0;
         pointer-events: none;
         z-index: 60;
-        background: var(--panel);
-        backdrop-filter: blur(5px);
+        background: var(--win-titlebar);
+        backdrop-filter: blur(18px) saturate(130%);
         border: 1px solid var(--border);
+        border-radius: 8px;
         padding: 6px 12px;
         display: flex;
         align-items: center;
@@ -316,7 +377,7 @@
         justify-content: center;
         gap: 10px;
         font-size: 11px;
-        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.18);
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
         transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.38s ease, border-color 0.38s ease;
       }
 
@@ -339,14 +400,9 @@
         top: 0;
         left: 0;
         pointer-events: auto;
-        background: var(--panel);
-        backdrop-filter: blur(4px);
-        border: 1px solid var(--border);
-        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.16);
         display: flex;
         flex-direction: column;
         max-height: calc(100vh - 76px);
-        will-change: transform, opacity;
         transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.38s ease, border-color 0.38s ease, box-shadow 0.28s ease;
       }
 
@@ -354,83 +410,78 @@
         max-height: 225px;
       }
 
-      .split-win.dragging {
-        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
-        user-select: none;
+      .split-win.minimized .split-win-body {
+        display: none;
       }
 
       .split-win-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 6px 14px;
-        border-bottom: 1px solid var(--border);
-        font-size: 11px;
-        font-weight: 600;
+        height: 32px;
         color: var(--text-strong);
-        cursor: grab;
-        touch-action: none;
-        user-select: none;
-        transition: color 0.15s ease;
       }
 
-      .split-win-close {
-        font-size: 13px;
-        line-height: 1;
-        padding: 1px 5px;
-        color: var(--text-muted);
-        border: 1px solid transparent;
-        transition: color 0.15s ease, border-color 0.15s ease;
+      .split-win-bar .win11-btn {
+        width: 38px;
       }
 
-      .split-win-close:hover {
-        color: var(--accent);
-        border-color: var(--border-subtle);
+      .split-win-title {
+        font-family: var(--font-display);
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: var(--text-strong);
       }
 
       .split-win-body {
         padding: 16px;
         overflow-y: auto;
         flex: 1;
+        background: var(--win-surface);
       }
 
       .split-win-body::-webkit-scrollbar { width: 5px; height: 5px; }
-      .split-win-body::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); }
+      .split-win-body::-webkit-scrollbar-thumb { background: rgba(128, 128, 128, 0.35); border-radius: 99px; }
 
       .tabs-nav {
         position: relative;
         display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid var(--border);
-        padding: 0 14px;
+        align-items: flex-end;
+        justify-content: flex-start;
+        gap: 4px;
+        background: var(--win-toolbar);
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 6px 12px 0;
         overflow-x: auto;
       }
 
       @media (min-width: 640px) {
         .tabs-nav {
-          padding: 0 20px;
+          padding: 6px 14px 0;
         }
       }
 
       .tab-btn {
         position: relative;
-        padding: 12px 8px;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: -0.01em;
+        padding: 7px 14px 8px;
+        font-family: var(--font-display);
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
         color: var(--text-muted);
+        border-radius: 6px 6px 0 0;
         white-space: nowrap;
         flex-shrink: 0;
-        transition: color 0.16s ease;
+        transition: color 0.16s ease, background-color 0.16s ease;
       }
 
       .tab-btn:hover {
         color: var(--text-strong);
+        background: var(--win-hover);
       }
 
       .tab-btn.active {
         color: var(--text-strong);
+        background: var(--win-surface);
+        box-shadow: inset 0 1px 0 var(--border-subtle), inset 1px 0 0 var(--border-subtle), inset -1px 0 0 var(--border-subtle);
       }
 
       .tab-indicator {
@@ -438,6 +489,7 @@
         bottom: 0;
         left: 0;
         height: 2px;
+        border-radius: 2px;
         background: var(--accent);
         transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.34s cubic-bezier(0.22, 1, 0.36, 1);
         pointer-events: none;
@@ -446,11 +498,12 @@
       .tab-content {
         padding: 18px 16px;
         min-height: 350px;
+        background: var(--win-surface);
       }
 
       @media (min-width: 640px) {
         .tab-content {
-          padding: 24px;
+          padding: 22px 24px;
         }
       }
 
@@ -465,8 +518,9 @@
 
       /* Footer bar */
       .window-footer {
-        border-top: 1px solid var(--border);
-        padding: 10px 16px;
+        background: var(--win-titlebar);
+        border-top: 1px solid var(--border-subtle);
+        padding: 8px 16px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -491,6 +545,7 @@
       .swatch-btn {
         width: 14px;
         height: 14px;
+        border-radius: 3px;
         opacity: 0.78;
         transition: transform 0.15s ease, opacity 0.15s ease;
         background-image: linear-gradient(45deg, rgba(255, 255, 255, 0.22) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.22) 75%);
@@ -511,20 +566,23 @@
 
       .outline-btn {
         padding: 3px 10px;
+        border-radius: 5px;
         border: 1px solid var(--border);
         font-size: 11px;
         color: var(--text);
         white-space: nowrap;
         flex-shrink: 0;
-        transition: border-color 0.15s ease, color 0.15s ease;
+        transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
       }
 
       .outline-btn:hover {
         border-color: var(--accent);
+        background: var(--win-hover);
       }
 
       .accent-btn {
         padding: 6px 12px;
+        border-radius: 5px;
         background: var(--accent);
         color: var(--accent-contrast);
         font-size: 12px;
@@ -573,18 +631,6 @@
         border-color: var(--accent);
       }
 
-      .key-hints {
-        font-size: 11px;
-        color: var(--text-faint);
-        display: none;
-      }
-
-      @media (min-width: 640px) {
-        .key-hints {
-          display: block;
-        }
-      }
-
       /* Shared internal utilities */
       .row-between {
         display: flex;
@@ -629,12 +675,13 @@
       /* Filter tabs */
       .seg-btn {
         padding: 4px 10px;
+        border-radius: 5px;
         font-size: 11px;
         color: var(--text-muted);
         transition: color 0.15s ease, background-color 0.15s ease;
       }
 
-      .seg-btn:hover { color: var(--text-strong); }
+      .seg-btn:hover { color: var(--text-strong); background: var(--win-hover); }
       .seg-btn.active {
         background: var(--accent);
         color: var(--accent-contrast);
@@ -665,8 +712,9 @@
       }
 
       .text-input {
-        background: transparent;
+        background: rgba(255, 255, 255, 0.03);
         border: 1px solid var(--border);
+        border-radius: 5px;
         padding: 6px 10px;
         font-size: 12px;
         color: var(--text);
@@ -780,7 +828,6 @@
       <main class="stage">
         <!-- Left column: PNG logo & handle -->
         <aside id="mascot-col" class="mascot-col">
-          
 
           <button id="logo-btn" class="logo-btn" type="button" aria-label="Interactive logo — click to interact">
             <img
@@ -799,15 +846,35 @@
 
           <h1 class="handle-title">sotode</h1>
           <p class="status-text">асфуфс :3</p>
+          <button id="reopen-win-btn" class="reopen-win-btn" type="button" hidden>open sotode://hub</button>
         </aside>
 
-        <!-- Right column: Draggable terminal window -->
+        <!-- Right column: Windows 11 Draggable Window -->
         <section id="window-box" class="window-box" aria-label="Personal info tabs">
           <div id="window-dragbar" class="window-dragbar" title="Drag to move window · double-click to reset">
-            <span class="window-grip">⋮⋮ <span>sotode://hub</span></span>
+            <span class="window-grip">
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true" style="flex-shrink:0;opacity:0.85">
+                <path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.2l1.2 1.5H13A1.5 1.5 0 0 1 14.5 5v7.5A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5v-9z" fill="none" stroke="currentColor" stroke-width="1.3"/>
+              </svg>
+              <span class="win-title-label">sotode://hub</span>
+            </span>
             <div class="window-drag-actions">
-              <button id="window-reset-btn" class="window-reset-btn" type="button" hidden>↺ center</button>
-              <button id="split-btn" class="window-reset-btn" type="button" title="Разделить вкладки на отдельные окна">⊞ split</button>
+              <div class="win11-controls">
+                <button id="win-min-btn" class="win11-btn" type="button" aria-label="Minimize window" title="Свернуть">
+                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8" stroke="currentColor" stroke-width="1.2"/></svg>
+                </button>
+                <button id="win-max-btn" class="win11-btn" type="button" aria-label="Split tabs into windows" title="Разделить вкладки на окна">
+                  <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
+                    <rect x="1.25" y="1.25" width="3.5" height="3.5" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.1"/>
+                    <rect x="6.25" y="1.25" width="3.5" height="3.5" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.1"/>
+                    <rect x="1.25" y="6.25" width="3.5" height="3.5" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.1"/>
+                    <rect x="6.25" y="6.25" width="3.5" height="3.5" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.1"/>
+                  </svg>
+                </button>
+                <button id="win-close-btn" class="win11-btn win11-close" type="button" aria-label="Close window" title="Закрыть">
+                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -868,7 +935,7 @@
           }
         };
 
-        let isDark = store.get('sotode_theme', 'dark') !== 'light';
+        let isDark = store.get('sotode_theme_black', 'dark') !== 'light';
         let accent = ACCENTS.find(a => a.id === store.get('sotode_accent_bw', 'mono')) || ACCENTS[0];
 
         function getAccentHex() {
@@ -886,10 +953,16 @@
           return '#ffffff';
         }
 
+        let accentRgb = [244, 244, 245];
+
         function syncAccentCss() {
-          document.documentElement.style.setProperty('--accent', getAccentHex());
-          document.documentElement.style.setProperty('--accent-soft', getAccentSoft());
-          document.documentElement.style.setProperty('--accent-contrast', getAccentContrast());
+          const hex = getAccentHex();
+          const num = parseInt(hex.replace('#', ''), 16);
+          accentRgb = [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+          const rootStyle = document.documentElement.style;
+          rootStyle.setProperty('--accent', hex);
+          rootStyle.setProperty('--accent-soft', getAccentSoft());
+          rootStyle.setProperty('--accent-contrast', getAccentContrast());
         }
 
         const themeBtn = document.getElementById('theme-btn');
@@ -902,7 +975,7 @@
           const lbl = isDark ? 'light' : 'dark';
           themeBtn.textContent = lbl;
           if (splitThemeBtn) splitThemeBtn.textContent = lbl;
-          store.set('sotode_theme', isDark ? 'dark' : 'light');
+          store.set('sotode_theme_black', isDark ? 'dark' : 'light');
           syncAccentCss();
         }
 
@@ -925,11 +998,9 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'swatch-btn' + (t.id === accent.id ? ' selected' : '');
-            if (t.isMono) {
-              btn.style.background = 'linear-gradient(135deg, #ffffff 50%, #111111 50%)';
-            } else {
-              btn.style.backgroundColor = t.hex;
-            }
+            btn.style[t.isMono ? 'background' : 'backgroundColor'] = t.isMono
+              ? 'linear-gradient(135deg, #ffffff 50%, #111111 50%)'
+              : t.hex;
             btn.title = t.label + ' accent';
             btn.setAttribute('aria-label', 'Set ' + t.label + ' accent');
             btn.addEventListener('click', () => applyAccent(t));
@@ -942,31 +1013,32 @@
           renderSwatchesInto(splitSwatchGroup);
         }
 
-        themeBtn.addEventListener('click', () => {
-          isDark = !isDark;
-          applyTheme();
-        });
-        if (splitThemeBtn) {
-          splitThemeBtn.addEventListener('click', () => {
+        [themeBtn, splitThemeBtn].forEach(btn => {
+          if (!btn) return;
+          btn.addEventListener('click', () => {
             isDark = !isDark;
             applyTheme();
           });
-        }
+        });
 
         applyTheme();
         renderSwatches();
 
         // ==========================================
-        // 2. SMOOTH INTERACTIVE WAVES CANVAS
+        // 2. SMOOTH INTERACTIVE WAVES CANVAS (ZERO-ALLOC)
         // ==========================================
         (function initWaves() {
           const canvas = document.getElementById('waves-canvas');
           const ctx = canvas.getContext('2d');
           const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+          const stepX = 8;
           let width = window.innerWidth;
           let height = window.innerHeight;
-          let dpr = Math.min(window.devicePixelRatio || 1, 2);
+          let cols = Math.ceil(width / stepX) + 1;
+          let xs = new Float32Array(cols + 1);
+          let ys = new Float32Array(cols + 1);
+          let rafId = 0;
 
           const pointer = {
             targetX: width * 0.5,
@@ -977,22 +1049,24 @@
             strength: 0
           };
 
-          function hexToRgb(hex) {
-            const num = parseInt(hex.replace('#', ''), 16);
-            return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
-          }
-
           function resize() {
             width = window.innerWidth;
             height = window.innerHeight;
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            cols = Math.ceil(width / stepX) + 1;
+            if (xs.length < cols + 1) {
+              xs = new Float32Array(cols + 1);
+              ys = new Float32Array(cols + 1);
+            }
+            for (let c = 0; c <= cols; c++) xs[c] = c * stepX;
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             canvas.width = Math.floor(width * dpr);
             canvas.height = Math.floor(height * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           }
 
           resize();
-          window.addEventListener('resize', resize);
+          window.addEventListener('resize', resize, { passive: true });
 
           window.addEventListener('pointermove', (e) => {
             pointer.targetX = e.clientX;
@@ -1002,7 +1076,7 @@
               pointer.y = e.clientY;
             }
             pointer.active = true;
-          });
+          }, { passive: true });
 
           window.addEventListener('pointerleave', () => {
             pointer.active = false;
@@ -1012,10 +1086,15 @@
           let time = 0;
 
           function frame(now) {
+            rafId = 0;
+            if (document.hidden && !reduced) return;
+
             const dt = Math.min(0.05, (now - lastTime) / 1000);
             lastTime = now;
 
-            const [ar, ag, ab] = hexToRgb(getAccentHex());
+            const ar = accentRgb[0];
+            const ag = accentRgb[1];
+            const ab = accentRgb[2];
 
             if (!reduced) {
               time += dt * 0.95;
@@ -1030,66 +1109,75 @@
 
             const lineCount = 20;
             const gap = height / (lineCount + 1);
-            const stepX = 8;
-            const cols = Math.ceil(width / stepX) + 1;
-            const sigma2 = 2 * 62 * 62;
+            const invSigma2 = 1 / (2 * 62 * 62);
+            const invLineSigma2 = 1 / (2 * 68 * 68);
+            const hasStrength = !reduced && pointer.strength > 0.005;
+            const baseVal = isDark ? 255 : 24;
+            const idleStroke = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,24,27,0.09)';
 
             for (let i = 1; i <= lineCount; i++) {
               const baseY = i * gap;
-              const isAcc = i % 5 === 0;
-              const lineProx = pointer.strength * Math.exp(-Math.pow(baseY - pointer.y, 2) / (2 * 68 * 68));
+              const dyLine = baseY - pointer.y;
+              const lineProx = pointer.strength * Math.exp(-(dyLine * dyLine) * invLineSigma2);
 
-              if (isAcc) {
+              if (i % 5 === 0) {
                 ctx.strokeStyle = `rgba(${ar},${ag},${ab},${(isDark ? 0.24 : 0.22) + lineProx * 0.26})`;
                 ctx.lineWidth = 1.3;
               } else if (lineProx > 0.04) {
                 const mix = lineProx * 0.35;
-                const baseVal = isDark ? 255 : 24;
-                const cr = Math.round(baseVal * (1 - mix) + ar * mix);
-                const cg = Math.round(baseVal * (1 - mix) + ag * mix);
-                const cb = Math.round(baseVal * (1 - mix) + ab * mix);
+                const invMix = 1 - mix;
+                const cr = Math.round(baseVal * invMix + ar * mix);
+                const cg = Math.round(baseVal * invMix + ag * mix);
+                const cb = Math.round(baseVal * invMix + ab * mix);
                 ctx.strokeStyle = `rgba(${cr},${cg},${cb},${0.09 + lineProx * 0.16})`;
                 ctx.lineWidth = 1 + lineProx * 0.35;
               } else {
-                ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(24,24,27,0.09)';
+                ctx.strokeStyle = idleStroke;
                 ctx.lineWidth = 1;
               }
 
-              const pts = [];
-              for (let c = 0; c <= cols; c++) {
-                const x = c * stepX;
-                let y = baseY +
-                  Math.sin(x * 0.0075 + time + i * 0.42) * 14 +
-                  Math.cos(x * 0.0038 - time * 0.65 + i * 0.85) * 7;
+              const phaseA = time + i * 0.42;
+              const phaseB = -time * 0.65 + i * 0.85;
 
-                if (!reduced && pointer.strength > 0.005) {
+              for (let c = 0; c <= cols; c++) {
+                const x = xs[c];
+                let y = baseY +
+                  Math.sin(x * 0.0075 + phaseA) * 14 +
+                  Math.cos(x * 0.0038 + phaseB) * 7;
+
+                if (hasStrength) {
                   const dx = x - pointer.x;
                   const dy = y - pointer.y;
                   const d2 = dx * dx + dy * dy;
                   if (d2 < 24000) {
-                    const falloff = Math.exp(-d2 / sigma2);
-                    y += Math.tanh(dy / 26) * falloff * pointer.strength * 24;
+                    y += Math.tanh(dy / 26) * Math.exp(-d2 * invSigma2) * pointer.strength * 24;
                   }
                 }
-
-                pts.push({ x, y });
+                ys[c] = y;
               }
 
               ctx.beginPath();
-              ctx.moveTo(pts[0].x, pts[0].y);
-              for (let p = 1; p < pts.length - 1; p++) {
-                const xc = (pts[p].x + pts[p + 1].x) * 0.5;
-                const yc = (pts[p].y + pts[p + 1].y) * 0.5;
-                ctx.quadraticCurveTo(pts[p].x, pts[p].y, xc, yc);
+              ctx.moveTo(xs[0], ys[0]);
+              for (let p = 1; p < cols; p++) {
+                const xc = (xs[p] + xs[p + 1]) * 0.5;
+                const yc = (ys[p] + ys[p + 1]) * 0.5;
+                ctx.quadraticCurveTo(xs[p], ys[p], xc, yc);
               }
-              ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+              ctx.lineTo(xs[cols], ys[cols]);
               ctx.stroke();
             }
 
-            if (!reduced) requestAnimationFrame(frame);
+            if (!reduced) rafId = requestAnimationFrame(frame);
           }
 
-          requestAnimationFrame(frame);
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && !reduced && !rafId) {
+              lastTime = performance.now();
+              rafId = requestAnimationFrame(frame);
+            }
+          });
+
+          rafId = requestAnimationFrame(frame);
         })();
 
         // ==========================================
@@ -1109,7 +1197,6 @@
           }, 10000);
         }
 
-        // Probe common filename/folder variants in case logo.png is placed in root or public/ or assets
         const logoCandidates = ['logo.png', './logo.png', 'public/logo.png', 'assets/aistudio/logo_fdde52c8.png', 'Logo.png', 'logo.PNG'];
         let logoProbeIdx = 0;
 
@@ -1131,84 +1218,112 @@
         }
         updatePats();
 
-        // Gentle inverted 3D parallax on logo hover only
+        // On-demand gentle inverted 3D parallax (stops rAF when settled)
         const reducedParallax = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const parallaxState = {
+        const pState = {
           tx: 0, ty: 0, tScale: 1, tDepth: 0,
           cx: 0, cy: 0, cScale: 1, cDepth: 0,
           popOffset: 0, popVel: 0,
+          active: false, raf: 0, lastTime: 0
         };
 
+        function wakeParallax() {
+          if (reducedParallax || pState.raf) return;
+          pState.lastTime = performance.now();
+          pState.raf = requestAnimationFrame(animateLogoParallax);
+        }
+
+        function animateLogoParallax(now) {
+          pState.raf = 0;
+          const dt = Math.min(0.05, Math.max(0.001, (now - pState.lastTime) / 1000));
+          pState.lastTime = now;
+          const k = 1 - Math.exp(-dt * 11);
+
+          pState.cx += (pState.tx - pState.cx) * k;
+          pState.cy += (pState.ty - pState.cy) * k;
+          pState.cScale += (pState.tScale - pState.cScale) * k;
+          pState.cDepth += (pState.tDepth - pState.cDepth) * k;
+
+          const springF = -280 * pState.popOffset - 22 * pState.popVel;
+          pState.popVel += springF * dt;
+          pState.popOffset += pState.popVel * dt;
+
+          const settled = !pState.active &&
+            Math.abs(pState.cx) < 0.002 &&
+            Math.abs(pState.cy) < 0.002 &&
+            Math.abs(pState.cScale - 1) < 0.001 &&
+            Math.abs(pState.cDepth) < 0.002 &&
+            Math.abs(pState.popOffset) < 0.05 &&
+            Math.abs(pState.popVel) < 0.5;
+
+          if (settled) {
+            pState.cx = pState.cy = pState.cDepth = pState.popOffset = pState.popVel = 0;
+            pState.cScale = 1;
+            logoBtn.style.transform = '';
+            logoImg.style.transform = '';
+            logoImg.style.filter = '';
+            patsBadge.style.transform = '';
+            return;
+          }
+
+          const rx = -pState.cy * 13;
+          const ry = pState.cx * 13;
+          const shiftX = pState.cx * 7;
+          const shiftY = pState.cy * 7 + pState.popOffset;
+          const scale = Math.max(0.88, pState.cScale + pState.popOffset * 0.006);
+
+          logoBtn.style.transform = `perspective(600px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+
+          const imgX = pState.cx * 5 * pState.cDepth;
+          const imgY = pState.cy * 5 * pState.cDepth;
+          const imgZ = 10 * pState.cDepth;
+          const shadowX = (-pState.cx * 9).toFixed(1);
+          const shadowY = (8 - pState.cy * 9).toFixed(1);
+          logoImg.style.transform = `translate3d(${imgX.toFixed(2)}px, ${imgY.toFixed(2)}px, ${imgZ.toFixed(2)}px) scale(${(1 + 0.018 * pState.cDepth).toFixed(4)})`;
+          logoImg.style.filter = `drop-shadow(${shadowX}px ${shadowY}px 16px rgba(0, 0, 0, 0.32))`;
+
+          const badgeX = pState.cx * 8 * pState.cDepth;
+          const badgeY = pState.cy * 8 * pState.cDepth;
+          const badgeZ = 18 * pState.cDepth;
+          patsBadge.style.transform = `translate3d(${badgeX.toFixed(2)}px, ${badgeY.toFixed(2)}px, ${badgeZ.toFixed(2)}px)`;
+
+          pState.raf = requestAnimationFrame(animateLogoParallax);
+        }
+
         logoBtn.addEventListener('pointerenter', () => {
-          parallaxState.tScale = 1.035;
-          parallaxState.tDepth = 1;
+          pState.active = true;
+          pState.tScale = 1.035;
+          pState.tDepth = 1;
+          wakeParallax();
         });
 
         logoBtn.addEventListener('pointermove', (e) => {
           const rect = logoBtn.getBoundingClientRect();
           const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
           const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
-          parallaxState.tx = -nx;
-          parallaxState.ty = -ny;
-          parallaxState.tScale = 1.04;
-          parallaxState.tDepth = 1;
+          pState.active = true;
+          pState.tx = -nx;
+          pState.ty = -ny;
+          pState.tScale = 1.04;
+          pState.tDepth = 1;
+          wakeParallax();
         });
 
         logoBtn.addEventListener('pointerleave', () => {
-          parallaxState.tx = 0;
-          parallaxState.ty = 0;
-          parallaxState.tScale = 1;
-          parallaxState.tDepth = 0;
+          pState.active = false;
+          pState.tx = 0;
+          pState.ty = 0;
+          pState.tScale = 1;
+          pState.tDepth = 0;
+          wakeParallax();
         });
-
-        if (!reducedParallax) {
-          let lastPTime = performance.now();
-          function animateLogoParallax(now) {
-            const dt = Math.min(0.05, Math.max(0.001, (now - lastPTime) / 1000));
-            lastPTime = now;
-            const k = 1 - Math.exp(-dt * 11);
-
-            parallaxState.cx += (parallaxState.tx - parallaxState.cx) * k;
-            parallaxState.cy += (parallaxState.ty - parallaxState.cy) * k;
-            parallaxState.cScale += (parallaxState.tScale - parallaxState.cScale) * k;
-            parallaxState.cDepth += (parallaxState.tDepth - parallaxState.cDepth) * k;
-
-            // Spring impulse for click bounce
-            const springF = -280 * parallaxState.popOffset - 22 * parallaxState.popVel;
-            parallaxState.popVel += springF * dt;
-            parallaxState.popOffset += parallaxState.popVel * dt;
-
-            const rx = -parallaxState.cy * 13;
-            const ry = parallaxState.cx * 13;
-            const shiftX = parallaxState.cx * 7;
-            const shiftY = parallaxState.cy * 7 + parallaxState.popOffset;
-            const scale = Math.max(0.88, parallaxState.cScale + parallaxState.popOffset * 0.006);
-
-            logoBtn.style.transform = `perspective(600px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-
-            const imgX = parallaxState.cx * 5 * parallaxState.cDepth;
-            const imgY = parallaxState.cy * 5 * parallaxState.cDepth;
-            const imgZ = 10 * parallaxState.cDepth;
-            const shadowX = (-parallaxState.cx * 9).toFixed(1);
-            const shadowY = (8 - parallaxState.cy * 9).toFixed(1);
-            logoImg.style.transform = `translate3d(${imgX.toFixed(2)}px, ${imgY.toFixed(2)}px, ${imgZ.toFixed(2)}px) scale(${(1 + 0.018 * parallaxState.cDepth).toFixed(4)})`;
-            logoImg.style.filter = `drop-shadow(${shadowX}px ${shadowY}px 16px rgba(0, 0, 0, 0.32))`;
-
-            const badgeX = parallaxState.cx * 8 * parallaxState.cDepth;
-            const badgeY = parallaxState.cy * 8 * parallaxState.cDepth;
-            const badgeZ = 18 * parallaxState.cDepth;
-            patsBadge.style.transform = `translate3d(${badgeX.toFixed(2)}px, ${badgeY.toFixed(2)}px, ${badgeZ.toFixed(2)}px)`;
-
-            requestAnimationFrame(animateLogoParallax);
-          }
-          requestAnimationFrame(animateLogoParallax);
-        }
 
         logoBtn.addEventListener('click', () => {
           headpats += 1;
           store.set('sotode_headpats', String(headpats));
           updatePats();
-          parallaxState.popVel = -165;
+          pState.popVel = -165;
+          wakeParallax();
         });
 
         // ==========================================
@@ -1530,8 +1645,6 @@
         const mascotCol = document.getElementById('mascot-col');
         const winBox = document.getElementById('window-box');
         const dragBar = document.getElementById('window-dragbar');
-        const resetBtn = document.getElementById('window-reset-btn');
-        const splitBtn = document.getElementById('split-btn');
         const splitDock = document.getElementById('split-dock');
         const splitLayer = document.getElementById('split-layer');
         const mergeBtn = document.getElementById('merge-btn');
@@ -1547,23 +1660,14 @@
 
         function getMascotCenterOffset() {
           const rect = mascotCol.getBoundingClientRect();
-          const curScale = mascotPhysics.state.scale || 1;
           const baseCenterX = (rect.left + rect.width / 2) - mascotPhysics.state.x;
           const baseCenterY = (rect.top + rect.height / 2) - mascotPhysics.state.y;
           const vw = window.innerWidth;
           const vh = window.innerHeight;
           if (vw >= 820) {
-            return {
-              x: vw / 2 - baseCenterX,
-              y: vh / 2 - baseCenterY,
-              scale: 0.96
-            };
+            return { x: vw / 2 - baseCenterX, y: vh / 2 - baseCenterY, scale: 0.96 };
           }
-          return {
-            x: vw / 2 - baseCenterX,
-            y: 168 - baseCenterY,
-            scale: 0.84
-          };
+          return { x: vw / 2 - baseCenterX, y: 168 - baseCenterY, scale: 0.84 };
         }
 
         let savedWinPos = { x: 0, y: 0 };
@@ -1582,7 +1686,6 @@
           getBounds(st) {
             const rect = winBox.getBoundingClientRect();
             const w = rect.width / (st.scale || 1);
-            const h = rect.height / (st.scale || 1);
             const baseLeft = rect.left - st.x;
             const baseTop = rect.top - st.y;
             const minVisibleX = Math.min(90, w * 0.35);
@@ -1593,12 +1696,8 @@
               maxY: window.innerHeight - baseTop - 44
             };
           },
-          onChange(st) {
-            resetBtn.hidden = (Math.abs(st.x) < 1 && Math.abs(st.y) < 1);
-          },
           onRest(st) {
-            const clean = { x: Math.round(st.x), y: Math.round(st.y) };
-            store.set('sotode_win_pos', JSON.stringify(clean));
+            store.set('sotode_win_pos', JSON.stringify({ x: Math.round(st.x), y: Math.round(st.y) }));
           }
         });
 
@@ -1612,11 +1711,41 @@
           });
         }
 
-        resetBtn.addEventListener('click', resetMainWindow);
         dragBar.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
           resetMainWindow();
         });
+
+        const winMinBtn = document.getElementById('win-min-btn');
+        const winMaxBtn = document.getElementById('win-max-btn');
+        const winCloseBtn = document.getElementById('win-close-btn');
+        const reopenWinBtn = document.getElementById('reopen-win-btn');
+
+        function openMainWindow() {
+          winBox.classList.remove('is-closed', 'minimized');
+          reopenWinBtn.hidden = true;
+          const curX = mainPhysics.state.x;
+          const curY = mainPhysics.state.y;
+          mainPhysics.setImmediate(curX, curY, 0.94);
+          mainPhysics.springTo(curX, curY, 1);
+        }
+
+        winMinBtn.addEventListener('click', () => {
+          winBox.classList.toggle('minimized');
+          if (!winBox.classList.contains('minimized')) {
+            const currentBtn = tabsNav.querySelector(`.tab-btn[data-tab="${activeTab}"]`);
+            if (currentBtn) moveIndicator(currentBtn);
+          }
+        });
+        winMaxBtn.addEventListener('click', () => {
+          winBox.classList.remove('minimized');
+          openSplitMode();
+        });
+        winCloseBtn.addEventListener('click', () => {
+          winBox.classList.add('is-closed');
+          reopenWinBtn.hidden = false;
+        });
+        reopenWinBtn.addEventListener('click', openMainWindow);
 
         window.addEventListener('resize', () => {
           if (mainPhysics.state.x !== 0 || mainPhysics.state.y !== 0) {
@@ -1727,13 +1856,16 @@
           clearSplitTimers();
           isSplitMode = false;
           splitDock.classList.remove('visible');
-          winBox.classList.remove('is-split-hidden');
+          winBox.classList.remove('is-split-hidden', 'is-closed', 'minimized');
+          reopenWinBtn.hidden = true;
           mascotPhysics.springTo(0, 0, 1);
           const curX = mainPhysics.state.x;
           const curY = mainPhysics.state.y;
           mainPhysics.setImmediate(curX, curY, 0.95);
           mainPhysics.springTo(curX, curY, 1);
           renderTab(activeTab);
+          const currentBtn = tabsNav.querySelector(`.tab-btn[data-tab="${activeTab}"]`);
+          if (currentBtn) moveIndicator(currentBtn);
         }
 
         function openSplitMode() {
@@ -1741,6 +1873,7 @@
           isSplitMode = true;
           clearSplitTimers();
           clearInterval(typeTimer);
+          reopenWinBtn.hidden = true;
 
           const originRect = winBox.getBoundingClientRect();
           const { innerGapX, widths } = computeSplitWidths();
@@ -1750,6 +1883,7 @@
           mascotPhysics.springTo(mTarget.x, mTarget.y, mTarget.scale);
 
           winBox.classList.add('is-split-hidden');
+          winBox.classList.remove('is-closed', 'minimized');
           splitDock.classList.add('visible');
           splitLayer.innerHTML = '';
           splitEntries = [];
@@ -1765,14 +1899,27 @@
 
             card.innerHTML = `
               <div class="split-win-bar" title="Drag with inertia">
-                <span class="window-grip">⋮⋮ <span>${tabId}</span></span>
-                <button class="split-win-close" type="button" aria-label="Close ${tabId} window">×</button>
+                <span class="window-grip">
+                  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" style="flex-shrink:0;opacity:0.8">
+                    <path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.2l1.2 1.5H13A1.5 1.5 0 0 1 14.5 5v7.5A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5v-9z" fill="none" stroke="currentColor" stroke-width="1.3"/>
+                  </svg>
+                  <span class="split-win-title">${tabId}</span>
+                </span>
+                <div class="win11-controls">
+                  <button class="win11-btn split-win-min" type="button" aria-label="Minimize ${tabId} window" title="Свернуть">
+                    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8" stroke="currentColor" stroke-width="1.2"/></svg>
+                  </button>
+                  <button class="win11-btn win11-close split-win-close" type="button" aria-label="Close ${tabId} window" title="Закрыть">
+                    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  </button>
+                </div>
               </div>
               <div class="split-win-body"></div>
             `;
 
             splitLayer.appendChild(card);
             const bar = card.querySelector('.split-win-bar');
+            const minBtn = card.querySelector('.split-win-min');
             const closeBtn = card.querySelector('.split-win-close');
             const body = card.querySelector('.split-win-body');
 
@@ -1808,6 +1955,7 @@
             const entry = { id: tabId, el: card, body, physics: phys };
             splitEntries.push(entry);
 
+            minBtn.addEventListener('click', () => card.classList.toggle('minimized'));
             closeBtn.addEventListener('click', () => closeSingleSplit(entry));
 
             const measuredH = card.offsetHeight || 260;
@@ -1867,7 +2015,6 @@
           });
         }
 
-        splitBtn.addEventListener('click', openSplitMode);
         mergeBtn.addEventListener('click', mergeSplitMode);
         arrangeBtn.addEventListener('click', arrangeSplitWindows);
 
@@ -1906,7 +2053,7 @@
           root.innerHTML = `
             <div class="tab-pane fs-13" style="line-height:1.65">
               <p style="margin:0 0 12px">
-                <strong style="color:var(--text-strong)">sotode, asfurce</strong>
+                <strong class="section-title" style="font-size:15px">sotode, asfurce</strong>
                 <span class="bio-typed muted" style="margin-left:6px"></span><span class="cursor-blink" aria-hidden="true"></span>
               </p>
               <p class="muted" style="margin:0 0 12px">
@@ -2138,7 +2285,7 @@
                 <div class="fetch-wrap">
                   <pre class="fetch-ascii">${escapeHtml(h.ascii.join('\n'))}</pre>
                   <div class="fetch-specs">
-                    <div style="font-weight:600;color:var(--text-strong)">${escapeHtml(h.title)}</div>
+                    <div class="section-title" style="font-size:13px">${escapeHtml(h.title)}</div>
                     <div class="faint fs-11" style="margin-bottom:4px">----------------</div>
                     ${h.specs.map((row, idx) => `
                       <div class="fetch-row" style="animation-delay:${Math.min(idx, 12) * 0.02}s">
@@ -2268,7 +2415,7 @@
             <div class="tab-pane fs-12">
               <div class="row-between divider-bottom">
                 <div>
-                  <strong style="color:var(--text-strong)">Perm, Russia</strong>
+                  <strong class="section-title" style="font-size:15px">Perm, Russia</strong>
                   <span class="fs-11 muted" style="margin-left:6px">58.01°N, 56.25°E</span>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center">
